@@ -102,6 +102,7 @@ final class ArchiveIndex {
         value.put("entry_index",index);
         value.put("decoded_bytes",result.getLong("decoded_bytes"));
         value.put("crc32",result.getLong("crc32"));
+        value.put("sha256",result.getString("sha256"));
         value.put("status","decoded_crc32");
         value.put("checked_ms",System.currentTimeMillis());
         if(db.insertWithOnConflict("rpf_entry_checks",null,value,SQLiteDatabase.CONFLICT_REPLACE)<0)
@@ -109,6 +110,7 @@ final class ArchiveIndex {
         return "Decoded sample: "+archive+"!/"+entryName+
                 "\nBytes "+result.getLong("decoded_bytes")+
                 ", CRC32 "+Long.toHexString(result.getLong("crc32"))+
+                "\nSHA-256 "+result.getString("sha256")+
                 "\nIndependent content verification: NOT DONE";
     }
 }

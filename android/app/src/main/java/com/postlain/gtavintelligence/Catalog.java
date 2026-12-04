@@ -48,7 +48,7 @@ final class Catalog extends SQLiteOpenHelper {
                 "PRIMARY KEY(archive_path,virtual_path))");
         db.execSQL("CREATE TABLE IF NOT EXISTS rpf_entry_checks("+
                 "archive_path TEXT NOT NULL,entry_index INTEGER NOT NULL,"+
-                "decoded_bytes INTEGER NOT NULL,crc32 INTEGER NOT NULL,"+
+                "decoded_bytes INTEGER NOT NULL,crc32 INTEGER NOT NULL,sha256 TEXT NOT NULL,"+
                 "status TEXT NOT NULL,error TEXT,checked_ms INTEGER NOT NULL,"+
                 "PRIMARY KEY(archive_path,entry_index))");
     }

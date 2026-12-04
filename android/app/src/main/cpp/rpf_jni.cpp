@@ -30,8 +30,8 @@ Java_com_postlain_gtavintelligence_NativeRpf_inspectFd(
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_gtavintelligence_NativeRpf_verifyEntryFd(
-        JNIEnv* env,jclass,jint fd,jlong bytes,jint entry_index) {
-  if(fd<0||bytes<0||entry_index<0) {
+        JNIEnv* env,jclass,jint fd,jlong bytes,jint entry_index,jobject digest) {
+  if(fd<0||bytes<0||entry_index<0||digest==nullptr) {
     env->ThrowNew(env->FindClass("java/io/IOException"),"Invalid native verification inputs");
     return nullptr;
   }
@@ -43,7 +43,22 @@ Java_com_postlain_gtavintelligence_NativeRpf_verifyEntryFd(
       selected=&e;break;
     }
     if(!selected)throw std::runtime_error("Archive entry missing");
-    auto result=gtav::decode_binary(r,static_cast<uint64_t>(bytes),*selected,gtav::ChunkSink{});
+    jclass digest_class=env->GetObjectClass(digest);
+    if(!digest_class)throw std::runtime_error("Digest class unavailable");
+    jmethodID update=env->GetMethodID(digest_class,"update","([BII)V");
+    if(!update)throw std::runtime_error("Digest update method unavailable");
+    jbyteArray buffer=env->NewByteArray(65536);
+    if(!buffer)throw std::runtime_error("Digest block allocation failed");
+    auto result=gtav::decode_binary(r,static_cast<uint64_t>(bytes),*selected,
+      [&](const uint8_t* p,size_t n){
+        if(n>65536)return false;
+        env->SetByteArrayRegion(buffer,0,static_cast<jsize>(n),
+                                reinterpret_cast<const jbyte*>(p));
+        if(env->ExceptionCheck())return false;
+        env->CallVoidMethod(digest,update,buffer,0,static_cast<jint>(n));
+        return !env->ExceptionCheck();
+      });
+    env->DeleteLocalRef(buffer);env->DeleteLocalRef(digest_class);
     std::string json="{\"validation\":\"decoded_crc32\",\"decoded_bytes\":"+
       std::to_string(result.bytes)+",\"crc32\":"+std::to_string(result.crc32)+
       ",\"compressed\":"+(result.compressed?"true":"false")+"}";

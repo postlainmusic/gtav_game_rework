@@ -242,12 +242,13 @@ public final class MainActivity extends Activity {
                     }
                 }out.endArray();
                 out.name("decoded_samples").beginArray();
-                try(Cursor c=db.rawQuery("SELECT archive_path,entry_index,decoded_bytes,crc32,status,checked_ms FROM rpf_entry_checks ORDER BY checked_ms",null)){
+                try(Cursor c=db.rawQuery("SELECT archive_path,entry_index,decoded_bytes,crc32,status,checked_ms,sha256 FROM rpf_entry_checks ORDER BY checked_ms",null)){
                     while(c.moveToNext()){
                         out.beginObject();out.name("archive").value(c.getString(0));
                         out.name("index").value(c.getLong(1));out.name("decoded_bytes").value(c.getLong(2));
                         out.name("crc32").value(c.getLong(3));
                         out.name("status").value(c.getString(4));out.name("checked_ms").value(c.getLong(5));
+                        out.name("sha256").value(c.getString(6));
                         out.endObject();
                     }
                 }out.endArray();out.endObject();
