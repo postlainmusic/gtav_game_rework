@@ -11,14 +11,18 @@ def load_report(path):
     with open(path,"rb") as f: compressed=f.read(2)==b"\x1f\x8b"
     opener=gzip.open if compressed else open
     with opener(path,"rt",encoding="utf-8") as f: obj=json.load(f)
-    if obj.get("schema_version")!=5: raise ValueError("Expected v0.5 report with SHA-256 samples")
+    if obj.get("schema_version")!=6: raise ValueError("Expected v0.6 report with SHA-256 samples")
     records={}
-    for item in obj.get("decoded_samples",[]):
-        key=(item["archive"],int(item["index"]))
-        if key in records: raise ValueError("Duplicate device sample: "+repr(key))
-        if item.get("status")!="decoded_crc32" or not HEX.fullmatch(item.get("sha256","")):
-            raise ValueError("Invalid device sample: "+repr(key))
-        records[key]=(item["sha256"].lower(),int(item["decoded_bytes"]))
+    for kind,list_key,status,size_field in (
+        ("binary","decoded_samples","decoded_crc32","decoded_bytes"),
+        ("rsc7_pages","decoded_resource_samples","rsc7_page_stream_decoded","total_bytes")
+    ):
+        for item in obj.get(list_key,[]):
+            key=(item["archive"],int(item["index"]),kind)
+            if key in records: raise ValueError("Duplicate device sample: "+repr(key))
+            if item.get("status")!=status or not HEX.fullmatch(item.get("sha256","")):
+                raise ValueError("Invalid device sample: "+repr(key))
+            records[key]=(item["sha256"].lower(),int(item[size_field]))
     return records
 def load_reference(path):
     records={}
@@ -27,7 +31,7 @@ def load_reference(path):
             if not line.strip():continue
             try:
                 item=json.loads(line)
-                key=(item["archive"],int(item["index"]))
+                key=(item["archive"],int(item["index"]),item.get("kind","binary"))
                 checksum=item["sha256"]
                 count=int(item["decoded_bytes"])
                 if key in records or not HEX.fullmatch(checksum) or count<0:

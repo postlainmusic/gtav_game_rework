@@ -3,7 +3,7 @@
 Read-only Android SAF filesystem -> atomically published inventory ->
 native pread RPF7 inspect -> bounded nested archive reader ->
 SQLite metadata -> on-device native raw-DEFLATE/plain decoding
--> SHA-256 + CRC32 sample -> compressed JSON report ->
+-> SHA-256 + CRC32 binary/RSC7 resource samples -> compressed JSON report ->
 independent offline reference manifest comparison.
 
 Currently native: rpf_core.cpp, stream_core.cpp and rpf_jni.cpp.
@@ -11,7 +11,7 @@ Currently Android: ArchiveIndex, Catalog, TreeScanner and MainActivity.
 Current independent verifier: tools/compare_reference.py.
 
 The Android product is still a DATA TOOL, not a game runtime.
-No resource decoder, async streaming scheduler, graphics renderer,
+RSC7 page inflation is implemented; typed YTD/YDR resources, async streaming scheduler, graphics renderer,
 audio engine, world engine, physics/animation/script/gameplay runtime
 or 30 FPS demonstration has been delivered.
 
