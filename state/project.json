@@ -37,7 +37,9 @@
       "run_id": 47304709595,
       "artifact_id": 15826576161,
       "artifact_name": "gtav-intelligence-android-debug",
-      "android_application_id": "com.postlain.gtavintelligence"
+      "android_application_id": "com.postlain.gtavintelligence",
+      "apk_bytes": 17921,
+      "apk_sha256": "3e90c944bca0342c3f48f6bbf552f9eeb0f04a109c1d9c67654d8e0e90ec67d6"
     },
     {
       "name": "RPF parser",
