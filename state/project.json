@@ -1,119 +1,102 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "project": "postlainmusic/gtav_game_rework",
   "updated_at": "2026-12-04",
   "source_of_truth": "github",
-  "phase": "v03_map_first_apk_built_waiting_on_device_validation",
+  "phase": "v07_native_data_resource_stream_vulkan_probe_ci_pass_device_validation_pending",
+  "head_ci_commit": "d65e018bd25573e5895b85c8aa07097cb6e0bc73",
+  "release": {
+    "version": "0.7.0",
+    "version_code": 7,
+    "build_variant": "debug",
+    "abi": "arm64-v8a",
+    "apk_bytes": 1187887,
+    "apk_sha256": "35be38e4e4f19e3d682c91310a4d1307b373130c73bf622ab71865e294ebf209",
+    "artifact_id": 15864421345,
+    "ci_run": 47381841441,
+    "ci_conclusion": "success",
+    "host_native": "PASS",
+    "android_arm64": "PASS",
+    "device_test": "NOT_TESTED",
+    "renderer": "NOT_IMPLEMENTED"
+  },
   "device": {
     "model": "TECNO KL7",
     "android_api": 34,
-    "vulkan": "1.1.177",
+    "chipset": "MT6789",
+    "gpu": "Mali-G57 MC2",
+    "vulkan_reported": "1.1.177",
+    "ram_bytes": 8058499072,
     "root": false
   },
-  "verified_user_report": {
+  "dataset_observed": {
     "size_bytes": 68777854034,
-    "file_count": 182,
-    "rpf7_count": 155,
+    "physical_files": 182,
+    "physical_directories": 78,
+    "rpf7": 155,
     "open": 128,
     "ng": 27,
-    "declared_open_entries": 17194,
-    "open_table_bytes": 586944,
-    "max_single_rpf_table_bytes": 38816,
-    "real_open_table_contents_tested": true,
-    "real_v02_indexed_archives": 54,
-    "real_v02_indexed_inner_entries": 4904,
-    "real_v02_encrypted_archives": 27,
-    "real_v02_archive_records": 81,
-    "real_v02_open_without_record": 74
+    "open_inner_entries_reported": 17066,
+    "open_partial_unverified": 74,
+    "v04_json_upload": "truncated_mid_entry",
+    "actual_v07_content_verified_count": 0
   },
-  "components": [
-    {
-      "id": "v01_android",
-      "source": "github",
-      "apk_build": "PASS",
-      "on_device_inventory": "PASS"
-    },
-    {
-      "id": "v02_magic",
-      "source": "implemented",
-      "synthetic_java_check": "PASS",
-      "observed_header_check": "PASS"
-    },
-    {
-      "id": "v02_rpf7_open_index",
-      "source": "implemented",
-      "synthetic_java_check": "PASS",
-      "android_build": "PASS",
-      "on_device": "PARTIAL_PASS_54_ARCHIVES_4904_ENTRIES"
-    },
-    {
-      "id": "v02_asset_categories",
-      "source": "implemented",
-      "synthetic_java_check": "PASS"
-    },
-    {
-      "id": "cloudflare_d1",
-      "status": "operational_connector_mirror"
-    },
-    {
-      "id": "cloudflare_worker_api",
-      "status": "not_deployed_auth_design_pending"
-    },
-    {
-      "id": "gta_v_runtime",
-      "status": "not_implemented"
-    },
-    {
-      "id": "v03_map_first",
-      "source": "committed",
-      "android_build": "PASS",
-      "two_phase_order": "IMPLEMENTED",
-      "on_device": "NOT_TESTED",
-      "physical_disk_block_offsets": "NOT_AVAILABLE_VIA_SAF"
-    }
-  ],
-  "test_evidence": {
-    "local_java": "synthetic RPF7, invalid bounds, header corpus 155/155, asset suffix tests passed",
-    "github_android_ci": {
-      "status": "success",
-      "run_id": 47312341741,
-      "java_parser_tests": "PASS",
-      "android_sdk": "PASS",
-      "apk_build": "PASS",
-      "apk_upload": "PASS"
-    },
-    "v02_apk_available": true,
-    "android_debug_apk": {
-      "artifact_id": 15828709334,
-      "name": "gtav-intelligence-v02-debug",
-      "apk_bytes": 25689,
-      "sha256": "a7c912c105adfa2456b26b4130f17bf81008ad47460489f65d20aa3e805d8861",
-      "run_id": 47311071902
-    },
-    "v03_apk_available": true,
-    "android_debug_apk_v03": {
-      "artifact_id": 15829677410,
-      "name": "gtav-intelligence-v03-map-first",
-      "apk_bytes": 29321,
-      "sha256": "2358f8e0850f2ccc7ba5a152e9b1ad17f9e87664bca28a389ec655ac6b090f56",
-      "run_id": 47312341741
-    }
+  "components": {
+    "foundation_core": "PARTIAL_IMPLEMENTATION_pread_bounded_reader",
+    "rpf7": "IMPLEMENTED_METADATA_ci_pass",
+    "compression_binary": "IMPLEMENTED_RAW_DEFLATE_ci_pass",
+    "crypto_ng_aes": "BLOCKED_VALID_KEYS",
+    "nested_archive_reader": "IMPLEMENTED_BOUNDED_ci_pass",
+    "vfs": "NOT_IMPLEMENTED_general_mounts",
+    "resource_rsc7_header": "IMPLEMENTED_ci_pass",
+    "resource_rsc7_pages": "IMPLEMENTED_stream_decode_ci_pass",
+    "resource_ytd_ydr": "NOT_IMPLEMENTED",
+    "reference_verifier": "IMPLEMENTED_TOOL_ci_pass_reference_missing",
+    "intelligence_sqlite": "IMPLEMENTED_v7_ci_pass",
+    "report_gzip": "IMPLEMENTED_ci_pass",
+    "vulkan_probe": "IMPLEMENTED_ci_pass_device_not_tested",
+    "graphics_renderer": "NOT_IMPLEMENTED",
+    "streaming_scheduler": "NOT_IMPLEMENTED",
+    "audio_engine": "NOT_IMPLEMENTED",
+    "world_engine": "NOT_IMPLEMENTED",
+    "physics_engine": "NOT_IMPLEMENTED",
+    "animation_engine": "NOT_IMPLEMENTED",
+    "script_engine": "NOT_IMPLEMENTED",
+    "gameplay_runtime": "NOT_IMPLEMENTED",
+    "adaptive_optimization": "NOT_IMPLEMENTED",
+    "fps_30_target": "NOT_MEASURED"
+  },
+  "phase_gates": {
+    "phase01": "PARTIAL",
+    "phase02": "PARTIAL",
+    "phase03": "PARTIAL",
+    "phase04": "PARTIAL_BLOCKED",
+    "phase05": "PARTIAL",
+    "phase06": "PARTIAL",
+    "phase07": "PARTIAL",
+    "phase08": "NOT_IMPLEMENTED",
+    "phase09": "PARTIAL_PROBE_ONLY",
+    "phase10": "NOT_IMPLEMENTED",
+    "phase11": "NOT_IMPLEMENTED",
+    "phase12": "NOT_IMPLEMENTED",
+    "phase13": "NOT_IMPLEMENTED",
+    "phase14": "NOT_IMPLEMENTED",
+    "phase15": "NOT_IMPLEMENTED"
   },
   "next": [
-    "Install v0.3 APK on KL7 and verify full map is saved before content inspection",
-    "Inspect exported scan_errors and map node counts",
-    "Reconcile missing first-level OPEN archive statuses",
-    "Index nested archives with bounded seekable reader"
+    "Run v0.7 on KL7 using same SAF directory",
+    "Export complete gtav-rework-v07-report.json.gz",
+    "Verify real binary and RSC7 sample SHA-256",
+    "Establish independent decoded content reference",
+    "Implement licensed YTD/YDR typed parser and Vulkan 1.1 render path",
+    "Only then integrate fully-fledged VFS and async streaming scheduler"
   ],
-  "security": {
+  "rules": {
+    "no_root": true,
     "no_game_upload": true,
     "no_keys_upload": true,
-    "no_root": true
-  },
-  "cloudflare": {
-    "account": "connected",
-    "database": "gtav-game-rework-state",
-    "uuid": "a389e247-3ac7-4e48-9c50-b2f6f47d02eb"
-  },
-  "repository_visibility": "public"
+    "no_proprietary_binary": true,
+    "no_false_device_pass": true,
+    "temporary_workflows_remove_after_test": true
+  }
 }

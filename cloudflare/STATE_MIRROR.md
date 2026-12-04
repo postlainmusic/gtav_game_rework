@@ -1,25 +1,10 @@
-# Cloudflare state mirror
+# Cloudflare D1 status mirror
 
-## Provisioned
+The canonical build checkpoint is `state/project.json` in GitHub.
+Cloudflare D1 database `gtav-game-rework-state` stores sanitized `project_snapshot` only.
+No game assets, decoding keys or local SAF identifiers may be mirrored.
 
-- Cloudflare account: user's connected Cloudflare account
-- D1 database: `gtav-game-rework-state`
-- D1 UUID: `a389e247-3ac7-4e48-9c50-b2f6f47d02eb`
-- Region: APAC
-- Verified tables: `project_state`, `analysis_runs`, `file_catalog`, `findings`, `jobs`
-- Verified write and readback of the `project_snapshot` record in `project_state` on 2026-12-04.
-
-## Ownership of information
-
-GitHub (`docs/PROJECT_STATE.md`, `state/project.json` and commits) is canonical for code and decisions. D1 is a compact operational mirror. A future authenticated Cloudflare Worker can expose safe metadata and controlled job queues to a device app, with explicit consent and audit logs.
-
-**Important:** Cloudflare alone cannot autonomously grant ChatGPT a persistent connection to private state. Future sessions must call the GitHub or Cloudflare connector to retrieve state. Until the API is implemented, D1 state updates are manual connector operations.
-
-Never store raw game content, device full paths, copied proprietary binaries, credentials or secrets.
-
-## Next implementation gates
-
-1. Scanner CI passes.
-2. Android SAF integration.
-3. Read-only RPF signature validation on actual user-owned files.
-4. Authenticated Worker and synchronization, after threat model and device pairing.
+2026-12-04: v0.7.0 Android ARM64 / host tests passed CI run 47381841441.
+Source contains streamed binary and RSC7 decode plus Vulkan capabilities only.
+No actual gameplay runtime or KL7 v0.7 device validation. The temporary Actions
+workflow was removed after testing. Device evidence remains to be collected.
