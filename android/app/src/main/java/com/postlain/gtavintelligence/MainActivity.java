@@ -7,7 +7,6 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.DocumentsContract;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.View;
@@ -24,151 +23,162 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
-    private static final int PICK = 1, EXPORT = 2;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final AtomicBoolean cancel = new AtomicBoolean();
+    private static final int PICK=1,EXPORT=2;
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final AtomicBoolean cancel=new AtomicBoolean();
     private volatile boolean running;
     private Uri folder;
-    private TextView status, heading;
-    private Button pick, scan, stop, export;
+    private TextView status;
+    private Button pick,scan,stop,export;
     private Catalog catalog;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        catalog = new Catalog(this);
-        SharedPreferences prefs = getPreferences(MODE_PRIVATE);
-        String saved = prefs.getString("tree", null);
-        if (saved != null) folder = Uri.parse(saved);
-
-        ScrollView scroll = new ScrollView(this);
+        catalog=new Catalog(this);
+        SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+        String saved=prefs.getString("tree",null);
+        if(saved!=null) folder=Uri.parse(saved);
+        ScrollView scroll=new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(Color.rgb(13,17,26));
-        LinearLayout root = new LinearLayout(this);
+        LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int)(22 * getResources().getDisplayMetrics().density);
-        root.setPadding(pad,pad,pad,pad);
-        scroll.addView(root);
-        heading = text("GTA V INTELLIGENCE",22,true);
-        root.addView(heading);
-        root.addView(text("Read-only • Offline-first • No root",14,false));
-        root.addView(text("Only metadata and the first 32 bytes of files are inspected. Game data is never copied or uploaded.",14,false));
-        pick = button(root,"1. Choose GTA V directory",v -> choose());
-        scan = button(root,"2. Scan and index",v -> begin());
-        stop = button(root,"Cancel scan",v -> cancel.set(true));
-        export = button(root,"3. Export JSON report",v -> chooseExport());
-        status = text("",14,false);
-        root.addView(status);
-        setContentView(scroll);
-        render();
+        int pad=(int)(22*getResources().getDisplayMetrics().density);
+        root.setPadding(pad,pad,pad,pad);scroll.addView(root);
+        root.addView(text("GTA V INTELLIGENCE v0.2",22,true));
+        root.addView(text("RPF7 metadata • Read-only • Offline • No root",14,false));
+        root.addView(text("OPEN archives: index names and entry metadata only. NG/AES archives: header summary only. No game content is extracted or uploaded.",14,false));
+        pick=button(root,"1. Choose GTA V directory",v->choose());
+        scan=button(root,"2. Scan and analyze RPF tables",v->begin());
+        stop=button(root,"Cancel scan",v->cancel.set(true));
+        export=button(root,"3. Export JSON report",v->chooseExport());
+        status=text("",14,false);root.addView(status);
+        setContentView(scroll);render();
     }
-
-    private TextView text(String value, int sp, boolean bold) {
-        TextView v = new TextView(this);
-        v.setText(value);
-        v.setTextSize(sp);
-        v.setTextColor(Color.WHITE);
-        v.setPadding(0,12,0,14);
-        if (bold) v.setTypeface(null,Typeface.BOLD);
+    private TextView text(String value,int sp,boolean bold) {
+        TextView v=new TextView(this);v.setText(value);v.setTextSize(sp);
+        v.setTextColor(Color.WHITE);v.setPadding(0,12,0,14);
+        if(bold)v.setTypeface(null,Typeface.BOLD);
         return v;
     }
     private Button button(LinearLayout root,String label,View.OnClickListener callback) {
-        Button b = new Button(this);
-        b.setAllCaps(false);
-        b.setText(label);
-        b.setOnClickListener(callback);
-        root.addView(b);
-        return b;
+        Button b=new Button(this);b.setAllCaps(false);b.setText(label);
+        b.setOnClickListener(callback);root.addView(b);return b;
     }
     private void render() {
-        scan.setEnabled(!running && folder != null);
-        pick.setEnabled(!running);
-        stop.setEnabled(running);
-        export.setEnabled(!running);
-        String state = folder == null ? "No folder selected" : "Folder granted: " + folder.getLastPathSegment();
-        status.setText(state);
+        scan.setEnabled(!running&&folder!=null);pick.setEnabled(!running);
+        stop.setEnabled(running);export.setEnabled(!running);
+        status.setText(folder==null?"No folder selected":"Folder granted: "+folder.getLastPathSegment());
     }
     private void choose() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(intent, PICK);
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(i,PICK);
     }
     private void chooseExport() {
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.setType("application/json");
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.putExtra(Intent.EXTRA_TITLE,"gtav-intelligence-report.json");
-        startActivityForResult(intent,EXPORT);
+        Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.putExtra(Intent.EXTRA_TITLE,"gtav-intelligence-v02-report.json");
+        startActivityForResult(i,EXPORT);
     }
-    @Override protected void onActivityResult(int request, int result, Intent data) {
+    @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        if(result!=RESULT_OK || data==null || data.getData()==null) return;
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         if(request==PICK) {
             try {
                 getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                folder=uri;
-                getPreferences(MODE_PRIVATE).edit().putString("tree",uri.toString()).apply();
-                // A newly selected tree must never reuse another game's index.
-                if(catalog!=null) catalog.close();
-                deleteDatabase("gtav_catalog.db");
-                catalog=new Catalog(this);
-                render();
-            } catch(Exception e) {status.setText("Folder permission error: "+e.getMessage());}
+                folder=uri;getPreferences(MODE_PRIVATE).edit().putString("tree",uri.toString()).apply();
+                if(catalog!=null)catalog.close();
+                deleteDatabase("gtav_catalog.db");catalog=new Catalog(this);render();
+            } catch(Exception e){status.setText("Folder permission error: "+e.getMessage());}
         } else if(request==EXPORT) {
-            running=true; render();
-            worker.execute(() -> {
-                String outcome;
-                try {exportReport(uri);outcome="Report exported successfully."; }
-                catch(Exception e){outcome="Export failed: "+e.getMessage();}
-                final String message=outcome;
-                runOnUiThread(() -> {running=false;render();status.setText(message);});
+            running=true;render();worker.execute(()->{
+                String message;
+                try{exportReport(uri);message="Report exported successfully.";}
+                catch(Exception e){message="Export failed: "+e.getMessage();}
+                final String done=message;
+                runOnUiThread(()->{running=false;render();status.setText(done);});
             });
         }
     }
     private void begin() {
-        if(folder==null || running) return;
-        cancel.set(false);
-        running=true;render();
+        if(folder==null||running)return;
+        cancel.set(false);running=true;render();
         Uri tree=folder;
-        worker.execute(() -> {
+        worker.execute(()->{
             String message;
             try {
                 TreeScanner.Result r=TreeScanner.scan(getContentResolver(),tree,
                         catalog.getWritableDatabase(),cancel,
-                        note -> runOnUiThread(() -> status.setText(note)));
+                        note->runOnUiThread(()->status.setText(note)));
                 long[] totals=Catalog.totals(catalog.getReadableDatabase());
+                long[] archives=Catalog.archiveTotals(catalog.getReadableDatabase());
                 message=(r.cancelled?"Cancelled; partial catalog saved.":"Scan complete.")+
-                        "\nObserved "+r.walked+" files; changed "+r.updated+"; unchanged "+r.unchanged+
-                        "; errors "+r.errors+".\nIndexed "+totals[0]+
-                        " files; RPF candidates "+totals[2]+
-                        "; indexed bytes "+totals[1]+".";
-            } catch(Exception e) {message="Scan error: "+e.getMessage();}
-            final String result=message;
-            runOnUiThread(() -> {running=false;render();status.setText(result);});
+                        "\nObserved "+r.walked+" files; changed "+r.updated+
+                        "; unchanged "+r.unchanged+"; errors "+r.errors+
+                        "\nRPF archives: "+archives[0]+"; OPEN indexed: "+archives[1]+
+                        "; encrypted/unsupported: "+archives[2]+
+                        "; inner entries: "+archives[3]+
+                        "\nSource file count "+totals[0]+", bytes "+totals[1]+".";
+            }catch(Exception e){message="Scan error: "+e.getMessage();}
+            final String done=message;
+            runOnUiThread(()->{running=false;render();status.setText(done);});
         });
     }
-    private void exportReport(Uri uri) throws Exception {
+    private void exportReport(Uri uri)throws Exception {
         try(OutputStream os=getContentResolver().openOutputStream(uri,"w")) {
-            if(os==null) throw new java.io.IOException("Cannot open report destination");
+            if(os==null)throw new java.io.IOException("Cannot open report destination");
             try(JsonWriter out=new JsonWriter(new OutputStreamWriter(os,java.nio.charset.StandardCharsets.UTF_8))) {
                 SQLiteDatabase db=catalog.getReadableDatabase();
-                long[] totals=Catalog.totals(db);
+                long[] totals=Catalog.totals(db),archives=Catalog.archiveTotals(db);
                 out.beginObject();
-                out.name("schema_version").value(1);
+                out.name("schema_version").value(2);
                 out.name("source").value("local-read-only-saf");
                 out.name("files").value(totals[0]);
                 out.name("bytes").value(totals[1]);
                 out.name("rpf_candidates").value(totals[2]);
+                out.name("archive_records").value(archives[0]);
+                out.name("indexed_archive_tables").value(archives[1]);
+                out.name("encrypted_archive_tables").value(archives[2]);
+                out.name("indexed_inner_entries").value(archives[3]);
                 out.name("entries").beginArray();
-                try(Cursor cursor=db.rawQuery("SELECT relative_path,size_bytes,modified_ms,kind,header_hex FROM files ORDER BY relative_path",null)) {
-                    while(cursor.moveToNext()) {
+                try(Cursor c=db.rawQuery("SELECT relative_path,size_bytes,modified_ms,kind,header_hex FROM files ORDER BY relative_path",null)){
+                    while(c.moveToNext()){
                         out.beginObject();
-                        out.name("path").value(cursor.getString(0));
-                        out.name("bytes").value(cursor.getLong(1));
-                        out.name("modified_ms").value(cursor.getLong(2));
-                        out.name("kind").value(cursor.getString(3));
-                        out.name("header_hex").value(cursor.getString(4));
+                        out.name("path").value(c.getString(0));
+                        out.name("bytes").value(c.getLong(1));
+                        out.name("modified_ms").value(c.getLong(2));
+                        out.name("kind").value(c.getString(3));
+                        out.name("header_hex").value(c.getString(4));
+                        out.endObject();
+                    }
+                }
+                out.endArray();
+                out.name("archives").beginArray();
+                try(Cursor c=db.rawQuery("SELECT archive_path,entry_count,names_bytes,encryption,status,error FROM rpf_archives ORDER BY archive_path",null)){
+                    while(c.moveToNext()) {
+                        out.beginObject();
+                        out.name("archive").value(c.getString(0));
+                        out.name("entry_count").value(c.getLong(1));
+                        out.name("names_bytes").value(c.getLong(2));
+                        out.name("encryption").value(c.getString(3));
+                        out.name("status").value(c.getString(4));
+                        if(!c.isNull(5))out.name("error").value(c.getString(5));
+                        out.endObject();
+                    }
+                }
+                out.endArray();
+                out.name("archive_entries").beginArray();
+                try(Cursor c=db.rawQuery("SELECT archive_path,entry_index,entry_path,entry_kind,offset_bytes,stored_bytes FROM rpf_entries ORDER BY archive_path,entry_index",null)){
+                    while(c.moveToNext()) {
+                        out.beginObject();
+                        out.name("archive").value(c.getString(0));
+                        out.name("index").value(c.getLong(1));
+                        out.name("path").value(c.getString(2));
+                        out.name("kind").value(c.getString(3));
+                        out.name("offset_bytes").value(c.getLong(4));
+                        out.name("stored_bytes").value(c.getLong(5));
                         out.endObject();
                     }
                 }
@@ -176,9 +186,5 @@ public final class MainActivity extends Activity {
             }
         }
     }
-    @Override protected void onDestroy() {
-        cancel.set(true);
-        worker.shutdown();
-        super.onDestroy();
-    }
+    @Override protected void onDestroy(){cancel.set(true);worker.shutdown();super.onDestroy();}
 }
