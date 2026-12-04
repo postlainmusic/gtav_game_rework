@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and run native RPF synthetic tests with ASan UBSan
         run: |
-          clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer android/app/src/main/cpp/rpf_core.cpp android/app/src/main/cpp/stream_core.cpp android/native_tests/rpf_core_test.cpp -lz -o /tmp/rpf_core_test
+          clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer android/app/src/main/cpp/rpf_core.cpp android/app/src/main/cpp/stream_core.cpp android/app/src/main/cpp/resource_core.cpp android/native_tests/rpf_core_test.cpp -lz -o /tmp/rpf_core_test
           /tmp/rpf_core_test
   android-arm64:
     runs-on: ubuntu-24.04

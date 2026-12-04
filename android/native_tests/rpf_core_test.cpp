@@ -1,5 +1,6 @@
 #include "../app/src/main/cpp/rpf_core.hpp"
 #include "../app/src/main/cpp/stream_core.hpp"
+#include "../app/src/main/cpp/resource_core.hpp"
 #include <zlib.h>
 #include <cassert>
 #include <cstdint>
@@ -80,6 +81,23 @@ int main() {
     auto pr=inspect(parent,parent.b.size());
     auto nested=inspect_nested(parent,parent.b.size(),pr);
     assert(nested.size()==1 && nested[0].status=="indexed");
+    // Valid standalone RSC7 resource header in a synthetic resource member.
+    auto resource=fixture();
+    resource.b[39]=0x80; // resource flag at high bit of entry offset word
+    resource.b[34]=16; // stored header size
+    u32(resource.b,40,0);
+    resource.b[512]='R';resource.b[513]='S';resource.b[514]='C';resource.b[515]='7';
+    u32(resource.b,516,13);
+    u32(resource.b,520,0x10); // one 128 KiB system page
+    u32(resource.b,524,0x0);
+    auto ri=inspect(resource,resource.b.size());
+    assert(ri.entries[0].kind=="resource");
+    auto rh=probe_rsc7(resource,resource.b.size(),ri.entries[0]);
+    assert(rh.status=="rsc7_header_verified" && rh.version==13);
+    assert(rh.system_bytes==131072 && rh.graphics_bytes==0);
+    auto bad_rsc=resource;bad_rsc.b[512]=0;
+    auto badh=probe_rsc7(bad_rsc,bad_rsc.b.size(),ri.entries[0]);
+    assert(badh.status=="unverified");
     auto flagged=fixture(0x12345678);
     auto f=inspect(flagged,flagged.b.size());
     assert(f.status=="partial_unverified" && f.issues==1);

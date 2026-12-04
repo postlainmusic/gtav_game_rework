@@ -1,5 +1,6 @@
 #include "rpf_core.hpp"
 #include "stream_core.hpp"
+#include "resource_core.hpp"
 #include <jni.h>
 #include <stdexcept>
 
@@ -18,7 +19,13 @@ Java_com_postlain_gtavintelligence_NativeRpf_inspectFd(
         if (result.status == "indexed" || result.status == "partial_unverified") {
             auto nested = gtav::inspect_nested(reader, static_cast<uint64_t>(bytes), result);
             json.pop_back();
-            json += ",\"nested_archives\":" + gtav::nested_to_json(nested) + "}";
+            json += ",\"nested_archives\":" + gtav::nested_to_json(nested);
+            auto resource_headers = gtav::inspect_rsc7_headers(reader, static_cast<uint64_t>(bytes), result);
+            size_t resource_total = 0;
+            for (const auto& entry : result.entries) if(entry.kind=="resource") ++resource_total;
+            json += ",\"resource_total\":" + std::to_string(resource_total);
+            json += ",\"resource_probe_limited\":" + std::string(resource_total>resource_headers.size()?"true":"false");
+            json += ",\"resource_headers\":" + gtav::resource_headers_to_json(resource_headers) + "}";
         }
         return env->NewStringUTF(json.c_str());
     } catch (const std::exception& ex) {
