@@ -177,6 +177,7 @@ public final class MainActivity extends Activity {
                         out.name("index").value(c.getLong(1));
                         out.name("path").value(c.getString(2));
                         out.name("kind").value(c.getString(3));
+                        out.name("asset_category").value(AssetKinds.of(c.getString(2)));
                         out.name("offset_bytes").value(c.getLong(4));
                         out.name("stored_bytes").value(c.getLong(5));
                         out.endObject();
