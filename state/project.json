@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "project": "postlainmusic/gtav_game_rework",
+  "updated_at": "2026-12-04",
+  "source_of_truth": "github",
+  "stage": "scanner_foundation",
+  "known_device": {"model":"TECNO KL7","android_api":34,"soc":"Helio G99","gpu":"Mali-G57 MC2","vulkan":"1.1.177","root":false},
+  "dataset": {"approx_size_gb":64,"observed":["GTAV/android/","GTAV/update/","GTAV/androida.rpf","GTAV/androidl.rpf"],"format_compatibility":"unverified"},
+  "components": [
+    {"name":"Rust file scanner","status":"committed","test":"pending CI verification"},
+    {"name":"Android SAF GUI","status":"planned"},
+    {"name":"RPF parser","status":"research"},
+    {"name":"Cloudflare D1","status":"provisioned and metadata seeded"},
+    {"name":"Cloudflare authenticated Worker API","status":"planned"}
+  ],
+  "security": {"cloud_upload_game_data": false,"github_upload_game_data":false},
+  "cloudflare": {"database":"gtav-game-rework-state","database_uuid":"a389e247-3ac7-4e48-9c50-b2f6f47d02eb"}
+}
