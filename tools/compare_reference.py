@@ -11,7 +11,7 @@ def load_report(path):
     with open(path,"rb") as f: compressed=f.read(2)==b"\x1f\x8b"
     opener=gzip.open if compressed else open
     with opener(path,"rt",encoding="utf-8") as f: obj=json.load(f)
-    if obj.get("schema_version")!=6: raise ValueError("Expected v0.6 report with SHA-256 samples")
+    if obj.get("schema_version")!=7: raise ValueError("Expected v0.7 report with SHA-256 samples")
     records={}
     for kind,list_key,status,size_field in (
         ("binary","decoded_samples","decoded_crc32","decoded_bytes"),

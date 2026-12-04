@@ -1,10 +1,10 @@
 # GTA V Rework Engine | Native Android Data Core
 
-Current milestone v0.6 is an Android ARM64 read-only GTA V dataset
+Current milestone v0.7 is an Android ARM64 read-only GTA V dataset
 analyzer with native RPF7 metadata parsing, bounded nested archive
 inspection, RSC7 header and strict streamed resource page decoding, strict raw-DEFLATE/plain binary decoding, native
 SHA-256 sample verification, SQLite archive catalog and compressed
-JSON report export. This is not a playable GTA V port.
+JSON report export. Includes a Vulkan device capability probe (not a renderer). This is not a playable GTA V port.
 
 Game files remain on the Android device through read-only SAF.
 No root, game data uploads, NGLauncher binaries or encryption keys.

@@ -10,7 +10,7 @@ Phase | State | Evidence / Missing
 06 Verification | PARTIAL | Native decoded CRC32, streaming SHA-256, offline differential CLI
 07 Resource | PARTIAL | RSC7 header and bounded streamed page decoding; typed assets missing
 08 Streaming | NOT IMPLEMENTED | Async scheduling, cache budget, LOD
-09 Graphics | NOT IMPLEMENTED | Vulkan 1.1 rendering proof
+09 Graphics | PARTIAL | Native Vulkan device/extension probe; renderer missing
 10 Audio | NOT IMPLEMENTED | AWC playback
 11 Resource Explorer | NOT IMPLEMENTED | Real asset preview
 12 World | NOT IMPLEMENTED | YMAP/YTYP scene

@@ -1,6 +1,6 @@
 # Independent decoded-content verification
 
-Device v0.6 computes SHA-256 and CRC32 of one eligible RPF binary sample
+Device v0.7 computes SHA-256 and CRC32 of one eligible RPF binary sample
 using bounded native streaming and Android MessageDigest.
 SHA-256 alone proves no equivalence to an independent reader.
 
@@ -12,7 +12,7 @@ Sample line:
     {"archive":"a.rpf","index":17,"decoded_bytes":4096,"sha256":"<actual 64 hex digits>"}
 
 Run:
-    python3 tools/compare_reference.py --reference reference.jsonl --report gtav-intelligence-v06-report.json.gz
+    python3 tools/compare_reference.py --reference reference.jsonl --report gtav-rework-v07-report.json.gz
 
 Exit codes: 0 exactly matching identity sets, decoded sizes and SHA-256;
 1 incomplete or mismatching coverage; 2 invalid inputs.
@@ -25,7 +25,7 @@ binary-only tool. Never report whole-dataset VERIFIED merely because
 the reference comparator passes on a subset.
 
 
-v0.6 also emits decoded_resource_samples. For these, the reference JSONL
+v0.7 also emits decoded_resource_samples. For these, the reference JSONL
 must include kind="rsc7_pages" and decoded_bytes set to the **total_bytes**
 of the normalized system+graphics page stream (the inflater may zero-pad
 the graphics tail). Its SHA-256 is over the normalized page stream, **not**

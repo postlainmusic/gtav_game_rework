@@ -14,12 +14,12 @@ class ReferenceTests(unittest.TestCase):
             ref.write_text(json.dumps(row)+"\n",encoding="utf-8")
             report=root/"report.json.gz"
             with gzip.open(report,"wt",encoding="utf-8") as f:
-                json.dump({"schema_version":6,"decoded_samples":[dict(row,status="decoded_crc32")]},f)
+                json.dump({"schema_version":7,"decoded_samples":[dict(row,status="decoded_crc32")]},f)
             expected=load_reference(ref)
             actual=load_report(report)
             self.assertTrue(compare(expected,actual)["full_coverage_pass"])
             with gzip.open(report,"wt",encoding="utf-8") as f:
-                json.dump({"schema_version":6,"decoded_samples":[dict(row,status="decoded_crc32")],
+                json.dump({"schema_version":7,"decoded_samples":[dict(row,status="decoded_crc32")],
                            "decoded_resource_samples":[
                               {"archive":"x.rpf","index":9,"status":"rsc7_page_stream_decoded",
                                "sha256":DIGEST,"total_bytes":131072,"decoded_bytes":4096}]},f)
