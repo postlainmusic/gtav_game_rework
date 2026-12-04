@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
         catalog=new Catalog(this);
         SharedPreferences prefs=getPreferences(MODE_PRIVATE);
         String saved=prefs.getString("tree",null);
-        if(saved!=null) folder=Uri.parse(saved);
+        if(saved!=null)folder=Uri.parse(saved);
         ScrollView scroll=new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(Color.rgb(13,17,26));
@@ -45,11 +45,11 @@ public final class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(22*getResources().getDisplayMetrics().density);
         root.setPadding(pad,pad,pad,pad);scroll.addView(root);
-        root.addView(text("GTA V INTELLIGENCE v0.2",22,true));
-        root.addView(text("RPF7 metadata • Read-only • Offline • No root",14,false));
-        root.addView(text("OPEN archives: index names and entry metadata only. NG/AES archives: header summary only. No game content is extracted or uploaded.",14,false));
+        root.addView(text("GTA V INTELLIGENCE v0.3",22,true));
+        root.addView(text("Map first • Analyze second • Read-only • Offline • No root",14,false));
+        root.addView(text("Stage 1 stores all folders and file locations. Stage 2 reads only changed headers and bounded RPF tables. No game payload is copied.",14,false));
         pick=button(root,"1. Choose GTA V directory",v->choose());
-        scan=button(root,"2. Scan and analyze RPF tables",v->begin());
+        scan=button(root,"2. Map filesystem then analyze RPF",v->begin());
         stop=button(root,"Cancel scan",v->cancel.set(true));
         export=button(root,"3. Export JSON report",v->chooseExport());
         status=text("",14,false);root.addView(status);
@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
     private void chooseExport() {
         Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.putExtra(Intent.EXTRA_TITLE,"gtav-intelligence-v02-report.json");
+        i.putExtra(Intent.EXTRA_TITLE,"gtav-intelligence-v03-report.json");
         startActivityForResult(i,EXPORT);
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
@@ -88,10 +88,13 @@ public final class MainActivity extends Activity {
         if(request==PICK) {
             try {
                 getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                String previous=getPreferences(MODE_PRIVATE).getString("tree",null);
                 folder=uri;getPreferences(MODE_PRIVATE).edit().putString("tree",uri.toString()).apply();
-                if(catalog!=null)catalog.close();
-                deleteDatabase("gtav_catalog.db");catalog=new Catalog(this);render();
-            } catch(Exception e){status.setText("Folder permission error: "+e.getMessage());}
+                if(previous!=null&&!previous.equals(uri.toString())) {
+                    catalog.close();deleteDatabase("gtav_catalog.db");catalog=new Catalog(this);
+                }
+                render();
+            }catch(Exception e){status.setText("Folder permission error: "+e.getMessage());}
         } else if(request==EXPORT) {
             running=true;render();worker.execute(()->{
                 String message;
@@ -108,19 +111,21 @@ public final class MainActivity extends Activity {
         Uri tree=folder;
         worker.execute(()->{
             String message;
-            try {
+            try{
                 TreeScanner.Result r=TreeScanner.scan(getContentResolver(),tree,
                         catalog.getWritableDatabase(),cancel,
                         note->runOnUiThread(()->status.setText(note)));
                 long[] totals=Catalog.totals(catalog.getReadableDatabase());
                 long[] archives=Catalog.archiveTotals(catalog.getReadableDatabase());
-                message=(r.cancelled?"Cancelled; partial catalog saved.":"Scan complete.")+
-                        "\nObserved "+r.walked+" files; changed "+r.updated+
+                message=(r.cancelled?"Cancelled; previous map retained.":
+                        r.mapComplete?"Map saved; analysis stage finished.":"Map incomplete; analysis not started.")+
+                        "\nMapped "+r.mappedFiles+" files, "+r.directories+" dirs."+
+                        "\nAnalyzed "+r.walked+" files; changed "+r.updated+
                         "; unchanged "+r.unchanged+"; errors "+r.errors+
                         "\nRPF archives: "+archives[0]+"; OPEN indexed: "+archives[1]+
                         "; encrypted/unsupported: "+archives[2]+
                         "; inner entries: "+archives[3]+
-                        "\nSource file count "+totals[0]+", bytes "+totals[1]+".";
+                        "\nCached source files "+totals[0]+", bytes "+totals[1]+".";
             }catch(Exception e){message="Scan error: "+e.getMessage();}
             final String done=message;
             runOnUiThread(()->{running=false;render();status.setText(done);});
@@ -131,35 +136,51 @@ public final class MainActivity extends Activity {
             if(os==null)throw new java.io.IOException("Cannot open report destination");
             try(JsonWriter out=new JsonWriter(new OutputStreamWriter(os,java.nio.charset.StandardCharsets.UTF_8))) {
                 SQLiteDatabase db=catalog.getReadableDatabase();
-                long[] totals=Catalog.totals(db),archives=Catalog.archiveTotals(db);
+                long[] totals=Catalog.totals(db),archives=Catalog.archiveTotals(db),map=Catalog.mapTotals(db);
                 out.beginObject();
-                out.name("schema_version").value(2);
+                out.name("schema_version").value(3);
                 out.name("source").value("local-read-only-saf");
-                out.name("files").value(totals[0]);
-                out.name("bytes").value(totals[1]);
+                try(Cursor state=db.rawQuery("SELECT phase,complete,generation FROM scan_state WHERE id=1",null)){
+                    if(state.moveToFirst()) {
+                        out.name("scan_phase").value(state.getString(0));
+                        out.name("map_complete").value(state.getInt(1)!=0);
+                        out.name("map_generation").value(state.getLong(2));
+                    }
+                }
+                out.name("mapped_nodes").value(map[0]);
+                out.name("mapped_directories").value(map[1]);
+                out.name("mapped_files").value(map[2]);
+                out.name("files").value(totals[0]);out.name("bytes").value(totals[1]);
                 out.name("rpf_candidates").value(totals[2]);
                 out.name("archive_records").value(archives[0]);
                 out.name("indexed_archive_tables").value(archives[1]);
                 out.name("encrypted_archive_tables").value(archives[2]);
                 out.name("indexed_inner_entries").value(archives[3]);
+                out.name("file_map").beginArray();
+                try(Cursor c=db.rawQuery("SELECT relative_path,parent_path,mime_type,is_directory,"+
+                        "size_bytes,modified_ms FROM map_nodes ORDER BY relative_path",null)) {
+                    while(c.moveToNext()) {
+                        out.beginObject();out.name("path").value(c.getString(0));
+                        out.name("parent").value(c.getString(1));out.name("mime").value(c.getString(2));
+                        out.name("directory").value(c.getInt(3)!=0);
+                        out.name("bytes").value(c.getLong(4));out.name("modified_ms").value(c.getLong(5));
+                        out.endObject();
+                    }
+                }out.endArray();
                 out.name("entries").beginArray();
                 try(Cursor c=db.rawQuery("SELECT relative_path,size_bytes,modified_ms,kind,header_hex FROM files ORDER BY relative_path",null)){
                     while(c.moveToNext()){
-                        out.beginObject();
-                        out.name("path").value(c.getString(0));
+                        out.beginObject();out.name("path").value(c.getString(0));
                         out.name("bytes").value(c.getLong(1));
                         out.name("modified_ms").value(c.getLong(2));
-                        out.name("kind").value(c.getString(3));
-                        out.name("header_hex").value(c.getString(4));
+                        out.name("kind").value(c.getString(3));out.name("header_hex").value(c.getString(4));
                         out.endObject();
                     }
-                }
-                out.endArray();
+                }out.endArray();
                 out.name("archives").beginArray();
                 try(Cursor c=db.rawQuery("SELECT archive_path,entry_count,names_bytes,encryption,status,error FROM rpf_archives ORDER BY archive_path",null)){
-                    while(c.moveToNext()) {
-                        out.beginObject();
-                        out.name("archive").value(c.getString(0));
+                    while(c.moveToNext()){
+                        out.beginObject();out.name("archive").value(c.getString(0));
                         out.name("entry_count").value(c.getLong(1));
                         out.name("names_bytes").value(c.getLong(2));
                         out.name("encryption").value(c.getString(3));
@@ -167,23 +188,26 @@ public final class MainActivity extends Activity {
                         if(!c.isNull(5))out.name("error").value(c.getString(5));
                         out.endObject();
                     }
-                }
-                out.endArray();
+                }out.endArray();
                 out.name("archive_entries").beginArray();
                 try(Cursor c=db.rawQuery("SELECT archive_path,entry_index,entry_path,entry_kind,offset_bytes,stored_bytes FROM rpf_entries ORDER BY archive_path,entry_index",null)){
-                    while(c.moveToNext()) {
-                        out.beginObject();
-                        out.name("archive").value(c.getString(0));
-                        out.name("index").value(c.getLong(1));
-                        out.name("path").value(c.getString(2));
+                    while(c.moveToNext()){
+                        out.beginObject();out.name("archive").value(c.getString(0));
+                        out.name("index").value(c.getLong(1));out.name("path").value(c.getString(2));
                         out.name("kind").value(c.getString(3));
                         out.name("asset_category").value(AssetKinds.of(c.getString(2)));
                         out.name("offset_bytes").value(c.getLong(4));
-                        out.name("stored_bytes").value(c.getLong(5));
-                        out.endObject();
+                        out.name("stored_bytes").value(c.getLong(5));out.endObject();
                     }
-                }
-                out.endArray();out.endObject();
+                }out.endArray();
+                out.name("scan_errors").beginArray();
+                try(Cursor c=db.rawQuery("SELECT relative_path,stage,reason FROM scan_errors ORDER BY relative_path",null)){
+                    while(c.moveToNext()){
+                        out.beginObject();out.name("path").value(c.getString(0));
+                        out.name("stage").value(c.getString(1));
+                        out.name("reason").value(c.getString(2));out.endObject();
+                    }
+                }out.endArray();out.endObject();
             }
         }
     }

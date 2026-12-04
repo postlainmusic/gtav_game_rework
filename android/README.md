@@ -1,38 +1,28 @@
-# GTA V Intelligence Android v0.2.0 (source)
+# GTA V Intelligence Android v0.3.0
 
-Android Java, no third-party runtime dependencies; API26+, target API34, designed for TECNO KL7 Android14.
+Offline, no root, no Internet, no game-payload copy. Java Android app using SAF and local SQLite.
 
-## Features
+## Two-phase inventory-first pipeline
 
-- Android SAF directory picker, persists read-only folder permission.
-- Read-only recursive file inventory with SQLite cache (size+mtime) and explicit JSON export.
-- Fixes v0.1 RPF7 classification from real 155 archive headers (`37 46 50 52`).
-- Parses RPF7 `OPEN` archives: bounded forward-only archive table and name pool read (8MiB total max); validates directory tree and entry offsets; writes metadata-only virtual member index to SQLite.
-- NG/AES archives: reports header entry count and encryption flag only; no decryption.
-- Preserves existing v0.1 scan metadata through SQLite v1->v2 migration; re-running a scan can index archives from the old inventory.
-- Classifies member names by likely asset family (texture, model, audio, world, animation, shader, script, etc.) in JSON export.
-- No root, no Internet permission, no source write, no bulk archive unpack/copy.
+1. **Map:** Enumerate the complete SAF directory tree, persisting each folder and file with relative path, parent, SAF document ID, MIME type, size, modified time, and scan generation to local SQLite. Do not open any file stream in this phase. Only when enumeration succeeds without errors is the current map considered complete. Deleted files and stale archive entries are pruned on successful complete enumeration, never on cancellation or query failure.
+2. **Analyze:** Open files from their saved document IDs, inspect changed 32-byte signatures, then read bounded OPEN RPF7 metadata tables. NG/AES remain header-only. Use the existing size/mtime cache and emit explicit per-archive errors to the report.
+
+Reports include `file_map`, `map_complete`, `scan_phase`, `scan_errors`, plus v0.2 fields. No payload bytes are exported. The saved map describes **logical file locations** within SAF, not physical filesystem block offsets. Android SAF does not expose actual on-disk extents on a non-rooted device. Inner RPF offsets are offsets relative to their archive and are available for indexed OPEN entries.
+
+## Limitations
+
+- Current reader indexes first-level OPEN archive entries only. Nested RPF recursion is not yet implemented.
+- Resource decoding, encrypted tables, dependency analysis and actual game execution are not implemented.
+- SQLite local map is scoped to one chosen SAF root; changing the root clears the former map. Rechoosing the same root does not.
+- Unknown size/mtime may trigger repeated header inspection. SAF providers may lack stable document IDs across rearrangements.
+- A successfully mapped folder does not imply its contents are decrypted or parsable.
+- If any folder listing fails, the old map is not pruned and analysis does not start.
+- Only metadata is stored and explicitly exported; reports can reveal file names.
 
 ## Build
 
+Gradle 8.10.2, Android Gradle Plugin 8.7.3, JDK17, Android SDK35:
+
+```bash
+gradle -p android --no-daemon --build-cache :app:assembleDebug
 ```
-gradle -p android :app:assembleDebug
-```
-
-Gradle 8.10.2, Android Gradle Plugin 8.7.3, JDK17, Android SDK35.
-
-## Validation status
-
-- Java core logic checked locally against synthetic fixture and 155 observed headers.
-- GitHub Actions attempts for v0.2 fail before runner allocation, so **Android build and on-device integration have not passed**.
-- v0.1 APK remains the last Android version built and on-device inventory was demonstrated.
-- Until real table reading is run on KL7, the 17,194 entry count is derived only from archive headers.
-
-## Caveats
-
-- This is an offline diagnostic app, not a GTA V game port.
-- Only first-level archive entry tables are indexed. Nested RPF contents and resource data are not decoded.
-- SAF provider performance, naming rules and seek support vary. No file-descriptor hacks or privileged paths.
-- Unavailable metadata (size/mtime) can cause repeated header reads.
-- Deleted source files are not yet pruned from existing indexes; selecting a different root resets the database.
-- JSON reports are exported only after the user explicitly selects a destination and may reveal relative filenames; inspect before sharing.
