@@ -1,4 +1,4 @@
-name: GTA V native v04 validation temporary
+name: GTA V native v05 validation temporary
 on:
   push:
     branches: [main]
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and run native RPF synthetic tests with ASan UBSan
         run: |
-          clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer android/app/src/main/cpp/rpf_core.cpp android/native_tests/rpf_core_test.cpp -o /tmp/rpf_core_test
+          clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer android/app/src/main/cpp/rpf_core.cpp android/app/src/main/cpp/stream_core.cpp android/native_tests/rpf_core_test.cpp -lz -o /tmp/rpf_core_test
           /tmp/rpf_core_test
   android-arm64:
     runs-on: ubuntu-24.04
@@ -49,6 +49,6 @@ jobs:
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: gtav-intelligence-v04-native-debug
+          name: gtav-intelligence-v05-native-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

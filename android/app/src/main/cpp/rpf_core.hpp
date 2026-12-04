@@ -23,6 +23,7 @@ struct Entry {
     uint64_t unpacked = 0;
     uint32_t flags = 0;
     bool encrypted = false;
+    bool compressed = false;
     std::string validation = "verified_structure";
 };
 struct Result {

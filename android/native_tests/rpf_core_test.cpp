@@ -1,4 +1,6 @@
 #include "../app/src/main/cpp/rpf_core.hpp"
+#include "../app/src/main/cpp/stream_core.hpp"
+#include <zlib.h>
 #include <cassert>
 #include <cstdint>
 #include <cstring>
@@ -38,6 +40,46 @@ int main() {
     uint8_t bytes[4];
     assert(read_plain_range(r,v.entries[0],0,bytes,4));
     assert(std::memcmp(bytes,"TEST",4)==0);
+    auto ds=decode_binary(r,r.b.size(),v.entries[0],ChunkSink{});
+    assert(ds.bytes==4 && ds.crc32==crc32(0L,(const Bytef*)"TEST",4));
+    std::vector<uint8_t> payload(4096,'z');
+    std::vector<uint8_t> packed(compressBound(payload.size())+64);
+    z_stream z{};
+    assert(deflateInit2(&z,Z_BEST_COMPRESSION,Z_DEFLATED,-MAX_WBITS,8,Z_DEFAULT_STRATEGY)==Z_OK);
+    z.next_in=payload.data();z.avail_in=static_cast<uInt>(payload.size());
+    z.next_out=packed.data();z.avail_out=static_cast<uInt>(packed.size());
+    assert(deflate(&z,Z_FINISH)==Z_STREAM_END);
+    size_t packed_n=z.total_out;deflateEnd(&z);
+    MemoryReader cr(512+packed_n);
+    cr.b=r.b;cr.b.resize(512+packed_n);
+    std::memcpy(cr.b.data()+512,packed.data(),packed_n);
+    cr.b[34]=uint8_t(packed_n);cr.b[35]=uint8_t(packed_n>>8);
+    cr.b[36]=uint8_t(packed_n>>16);u32(cr.b,40,4096);
+    auto idx=inspect(cr,cr.b.size());
+    assert(idx.entries[0].compressed);
+    assert(!read_plain_range(cr,idx.entries[0],0,bytes,4));
+    std::vector<uint8_t> output;
+    auto got=decode_binary(cr,cr.b.size(),idx.entries[0],
+      [&](const uint8_t* p,size_t n){output.insert(output.end(),p,p+n);return true;});
+    assert(output==payload && got.bytes==4096);
+    try{decode_binary(cr,cr.b.size(),idx.entries[0],ChunkSink{},64);assert(false);}
+    catch(const std::runtime_error&){}
+    auto cut=cr;cut.b.resize(cut.b.size()-1);
+    try{decode_binary(cut,cut.b.size(),idx.entries[0],ChunkSink{});assert(false);}
+    catch(const std::runtime_error&){}
+    auto trailing=cr;trailing.b.push_back(0);
+    trailing.b[34]=uint8_t(packed_n+1);
+    auto td=inspect(trailing,trailing.b.size());
+    try{decode_binary(trailing,trailing.b.size(),td.entries[0],ChunkSink{});assert(false);}
+    catch(const std::runtime_error&){}
+    MemoryReader parent(2048);parent.b=r.b;parent.b.resize(2048);
+    std::memcpy(parent.b.data()+1024,r.b.data(),1024);
+    const char nested_name[]={0,'a','.','r','p','f',0};
+    std::memcpy(parent.b.data()+48,nested_name,7);
+    parent.b[37]=2;u32(parent.b,40,1024);
+    auto pr=inspect(parent,parent.b.size());
+    auto nested=inspect_nested(parent,parent.b.size(),pr);
+    assert(nested.size()==1 && nested[0].status=="indexed");
     auto flagged=fixture(0x12345678);
     auto f=inspect(flagged,flagged.b.size());
     assert(f.status=="partial_unverified" && f.issues==1);

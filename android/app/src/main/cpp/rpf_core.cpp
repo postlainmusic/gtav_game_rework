@@ -119,11 +119,13 @@ Result inspect(Reader& reader, uint64_t archive_size, uint64_t archive_base) {
             entry.kind = (x & 0x80000000u) ? "resource" : "binary";
             name_offset = uint32_t(p[0]) | (uint32_t(p[1]) << 8);
             entry.stored = u24(p + 2);
+            const bool raw_stored_nonzero = entry.stored != 0;
             uint32_t blocks = uint32_t(u24(p + 5));
             if (entry.kind == "resource") blocks &= 0x7fffffu;
             entry.offset = uint64_t(blocks) * 512u;
             if (entry.kind == "binary") {
                 entry.unpacked = u32(p + 8);
+                entry.compressed = raw_stored_nonzero;
                 entry.flags = u32(p + 12);
                 if (entry.stored == 0) entry.stored = entry.unpacked;
                 if (entry.flags == 1) entry.encrypted = true;
@@ -187,7 +189,8 @@ Result inspect(Reader& reader, uint64_t archive_size, uint64_t archive_base) {
 }
 bool read_plain_range(Reader& reader, const Entry& entry, uint64_t relative,
                       uint8_t* dst, size_t count) {
-    if (entry.kind != "binary" || entry.flags != 0 || entry.validation != "verified_structure" ||
+    if (entry.kind != "binary" || entry.flags != 0 || entry.compressed ||
+        entry.validation != "verified_structure" ||
         (entry.unpacked != 0 && entry.unpacked != entry.stored) ||
         relative > entry.stored || uint64_t(count) > entry.stored - relative ||
         entry.offset + relative < entry.offset) return false;
@@ -212,6 +215,7 @@ std::string to_json(const Result& r) {
            << ",\"uncompressed_bytes\":" << e.unpacked
            << ",\"flags\":" << e.flags
            << ",\"encrypted\":" << (e.encrypted ? "true" : "false")
+           << ",\"compressed\":" << (e.compressed ? "true" : "false")
            << ",\"validation\":";
         quote(os, e.validation);
         os << '}';
