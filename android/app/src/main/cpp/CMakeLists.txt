@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(gtav_rpf_native LANGUAGES CXX)
+add_library(gtav_rpf SHARED rpf_core.cpp rpf_jni.cpp)
+target_compile_features(gtav_rpf PRIVATE cxx_std_17)
+target_compile_options(gtav_rpf PRIVATE -Wall -Wextra -Wconversion -fvisibility=hidden)
