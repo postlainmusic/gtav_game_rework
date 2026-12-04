@@ -21,7 +21,16 @@ jobs:
         with:
           gradle-version: '8.10.2'
           cache-read-only: false
-      - uses: android-actions/setup-android@v3
+      - name: Use preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          sdkmanager --version
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+            sdkmanager "platforms;android-35"
+          fi
+          if [ ! -d "$ANDROID_HOME/build-tools/35.0.0" ]; then
+            sdkmanager "build-tools;35.0.0"
+          fi
       - name: Java header classifier unit tests
         run: |
           mkdir -p /tmp/gtav-magic-tests
