@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
     private volatile boolean running;
     private Uri folder;
     private TextView status;
-    private Button pick,scan,stop,export,verify,resourceVerify;
+    private Button pick,scan,stop,export,verify,resourceVerify,graphicsProbe;
     private Catalog catalog;
 
     @Override public void onCreate(Bundle state) {
@@ -46,7 +46,7 @@ public final class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(22*getResources().getDisplayMetrics().density);
         root.setPadding(pad,pad,pad,pad);scroll.addView(root);
-        root.addView(text("GTA V REWORK DATA ENGINE v0.6",22,true));
+        root.addView(text("GTA V REWORK DATA ENGINE v0.7",22,true));
         root.addView(text("Map first • Analyze second • Read-only • Offline • No root",14,false));
         root.addView(text("Stage 1 stores all folders and file locations. Stage 2 reads only changed headers and bounded RPF tables using native random access. No game payload is copied.",14,false));
         pick=button(root,"1. Choose GTA V directory",v->choose());
@@ -54,7 +54,8 @@ public final class MainActivity extends Activity {
         stop=button(root,"Cancel scan",v->cancel.set(true));
         verify=button(root,"3. Verify one decoded GTA V entry",v->verifySample());
         resourceVerify=button(root,"4. Verify one RSC7 resource",v->verifyResource());
-        export=button(root,"5. Export compressed JSON report",v->chooseExport());
+        graphicsProbe=button(root,"5. Probe Vulkan capability",v->probeGraphics());
+        export=button(root,"6. Export compressed JSON report",v->chooseExport());
         status=text("",14,false);root.addView(status);
         setContentView(scroll);render();
     }
@@ -70,7 +71,7 @@ public final class MainActivity extends Activity {
     }
     private void render() {
         scan.setEnabled(!running&&folder!=null);pick.setEnabled(!running);
-        stop.setEnabled(running);export.setEnabled(!running);verify.setEnabled(!running&&folder!=null);resourceVerify.setEnabled(!running&&folder!=null);
+        stop.setEnabled(running);export.setEnabled(!running);verify.setEnabled(!running&&folder!=null);resourceVerify.setEnabled(!running&&folder!=null);graphicsProbe.setEnabled(!running);
         status.setText(folder==null?"No folder selected":"Folder granted: "+folder.getLastPathSegment());
     }
     private void choose() {
@@ -81,7 +82,7 @@ public final class MainActivity extends Activity {
     private void chooseExport() {
         Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.setType("application/gzip");i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.putExtra(Intent.EXTRA_TITLE,"gtav-intelligence-v06-report.json.gz");
+        i.putExtra(Intent.EXTRA_TITLE,"gtav-rework-v07-report.json.gz");
         startActivityForResult(i,EXPORT);
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
@@ -134,6 +135,22 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->{running=false;render();status.setText(done);});
         });
     }
+    private void probeGraphics() {
+        if(running)return;
+        running=true;render();
+        worker.execute(()->{
+            String message;
+            try{
+                org.json.JSONObject result=NativeGraphics.inspect();
+                getPreferences(MODE_PRIVATE).edit()
+                        .putString("graphics_probe_json",result.toString()).apply();
+                message="Vulkan probe: "+result.toString(2)+
+                        "\nNote: capability only, renderer not yet implemented";
+            }catch(Exception e){message="Vulkan probe failed: "+e.getMessage();}
+            final String done=message;
+            runOnUiThread(()->{running=false;render();status.setText(done);});
+        });
+    }
     private void begin() {
         if(folder==null||running)return;
         cancel.set(false);running=true;render();
@@ -167,7 +184,7 @@ public final class MainActivity extends Activity {
                 SQLiteDatabase db=catalog.getReadableDatabase();
                 long[] totals=Catalog.totals(db),archives=Catalog.archiveTotals(db),map=Catalog.mapTotals(db);
                 out.beginObject();
-                out.name("schema_version").value(6);
+                out.name("schema_version").value(7);
                 out.name("source").value("local-read-only-saf");
                 try(Cursor state=db.rawQuery("SELECT phase,complete,generation FROM scan_state WHERE id=1",null)){
                     if(state.moveToFirst()) {
@@ -176,6 +193,8 @@ public final class MainActivity extends Activity {
                         out.name("map_generation").value(state.getLong(2));
                     }
                 }
+                String probeJson=getPreferences(MODE_PRIVATE).getString("graphics_probe_json",null);
+                if(probeJson!=null)out.name("vulkan_probe_json").value(probeJson);
                 out.name("mapped_nodes").value(map[0]);
                 out.name("mapped_directories").value(map[1]);
                 out.name("mapped_files").value(map[2]);
