@@ -1,19 +1,28 @@
-# Architecture
+# GTA V Rework Engine: actual code boundaries
 
-## Boundaries
+Read-only Android SAF filesystem -> atomically published inventory ->
+native pread RPF7 inspect -> bounded nested archive reader ->
+SQLite metadata -> on-device native raw-DEFLATE/plain decoding
+-> SHA-256 + CRC32 sample -> compressed JSON report ->
+independent offline reference manifest comparison.
 
-- `scanner/`: offline-first, read-only filesystem inventory, bounded magic-byte inspection, incremental SQLite cache.
-- `android/` (planned): Kotlin SAF picker and file-descriptor bridge for Android 14, non-root operation.
-- `plugins/` (planned): separately licensed RPF, binary, APK, shader, and asset analyzers.
-- `cloudflare/`: normalized metadata, findings, jobs, and progress records.
-- `AI Bridge` (planned): authenticated Cloudflare Worker API with consent, auditing, and signed device polling.
+Currently native: rpf_core.cpp, stream_core.cpp and rpf_jni.cpp.
+Currently Android: ArchiveIndex, Catalog, TreeScanner and MainActivity.
+Current independent verifier: tools/compare_reference.py.
 
-## Principles
+The Android product is still a DATA TOOL, not a game runtime.
+No resource decoder, async streaming scheduler, graphics renderer,
+audio engine, world engine, physics/animation/script/gameplay runtime
+or 30 FPS demonstration has been delivered.
 
-- Never modify, extract, copy or upload the original 64 GB game files without explicit consent.
-- Unknown RPF magic stays unknown. Naming `android*.rpf` is not proof of a native port.
-- Build a knowledge graph from observed symbols and dependencies, not assumed source code.
-- No root, no DRM bypass or game-asset redistribution.
-- Avoid repeated work by caching size + mtime + file identity; add stronger invalidation when formats are recognized.
-- Profile real frame timing and Vulkan support before claiming a 30 FPS target is achievable.
-- Project metadata goes to D1; on-device SQLite remains authoritative for sensitive raw scan data.
+Proposed boundaries must be implemented as working vertical slices,
+not placeholder modules: Foundation -> Data -> Resources -> Streaming
+-> Graphics -> World/Gameplay, with standalone host and device gates.
+
+Safety and license:
+- User game files remain read-only and local. No root, no game uploads.
+- NG and AES require valid authorized keys, never hardcode them.
+- CodeWalker source states educational purposes only; not a blanket
+  permissive license to bundle. OpenIV is proprietary.
+- RageKit is MIT licensed; check each dependency before copying.
+- Do not claim Vulkan 1.3 compatibility from spoofed version strings.

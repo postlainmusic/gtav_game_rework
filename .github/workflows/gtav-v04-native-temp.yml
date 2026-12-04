@@ -34,6 +34,8 @@ jobs:
           java -cp /tmp/gtav-tests MagicTest
           java -cp /tmp/gtav-tests Rpf7ReaderTest
           java -cp /tmp/gtav-tests AssetKindsTest
+      - name: Independent reference SHA-256 regression
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: Android SDK NDK and CMake
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
