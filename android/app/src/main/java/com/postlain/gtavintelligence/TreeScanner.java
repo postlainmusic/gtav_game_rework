@@ -36,7 +36,8 @@ final class TreeScanner {
         final String root=tree.toString();
         final long generation=System.currentTimeMillis();
         final long started=SystemClock.elapsedRealtime();
-        final long oldGeneration=oldGeneration(db,root);
+        // Staging ensures a cancelled map never overwrites the previous valid one.
+        db.delete("map_nodes_staging",null,null);
         recordPhase(db,root,generation,"mapping",false);
         ArrayDeque<Folder> pending=new ArrayDeque<>();
         Set<String> directories=new HashSet<>();
@@ -68,7 +69,7 @@ final class TreeScanner {
                             row.put("document_id",id);row.put("mime_type",mime);
                             row.put("is_directory",isDir?1:0);row.put("size_bytes",size);
                             row.put("modified_ms",modified);row.put("seen_generation",generation);
-                            if(db.insertWithOnConflict("map_nodes",null,row,SQLiteDatabase.CONFLICT_REPLACE)<0)
+                            if(db.insertWithOnConflict("map_nodes_staging",null,row,SQLiteDatabase.CONFLICT_REPLACE)<0)
                                 throw new java.io.IOException("Cannot save map entry");
                             if(isDir){out.directories++;pending.push(new Folder(id,relative+"/"));}
                             else {out.mappedFiles++;if(size>0)out.bytes+=size;}
@@ -87,22 +88,21 @@ final class TreeScanner {
                 recordPhase(db,root,generation,out.cancelled?"cancelled":"mapping_incomplete",false);
                 return out; // Never analyze an incomplete map or prune its old records.
             }
-            // Reconcile removed files only when the directory traversal fully succeeded.
+            // Atomic publication of the new complete map and cache reconciliation.
             db.beginTransaction();
             try {
-                db.execSQL("DELETE FROM rpf_entries WHERE archive_path IN "+
-                        "(SELECT relative_path FROM map_nodes WHERE seen_generation<>? AND is_directory=0)",
-                        new Object[]{generation});
-                db.execSQL("DELETE FROM rpf_archives WHERE archive_path IN "+
-                        "(SELECT relative_path FROM map_nodes WHERE seen_generation<>? AND is_directory=0)",
-                        new Object[]{generation});
-                db.execSQL("DELETE FROM files WHERE relative_path IN "+
-                        "(SELECT relative_path FROM map_nodes WHERE seen_generation<>? AND is_directory=0)",
-                        new Object[]{generation});
-                db.delete("map_nodes","seen_generation<>?",new String[]{Long.toString(generation)});
+                db.execSQL("DELETE FROM rpf_entries WHERE archive_path NOT IN "+
+                        "(SELECT relative_path FROM map_nodes_staging WHERE is_directory=0)");
+                db.execSQL("DELETE FROM rpf_archives WHERE archive_path NOT IN "+
+                        "(SELECT relative_path FROM map_nodes_staging WHERE is_directory=0)");
+                db.execSQL("DELETE FROM files WHERE relative_path NOT IN "+
+                        "(SELECT relative_path FROM map_nodes_staging WHERE is_directory=0)");
+                db.execSQL("DELETE FROM map_nodes");
+                db.execSQL("INSERT INTO map_nodes SELECT * FROM map_nodes_staging");
+                db.execSQL("DELETE FROM map_nodes_staging");
                 db.execSQL("DELETE FROM scan_errors WHERE stage='mapping'");
                 db.setTransactionSuccessful();
-            }finally{db.endTransaction();}
+            } finally {db.endTransaction();}
             out.mapComplete=true;
             recordPhase(db,root,generation,"analyzing",true);
             progress.update("Map saved: "+out.mappedFiles+" files, "+out.directories+" dirs. Phase 2/2: analyzing.");
@@ -166,7 +166,7 @@ final class TreeScanner {
                 }
             }
             out.cancelled=cancel.get();
-            recordPhase(db,root,generation,out.cancelled?"cancelled":"complete",true);
+            recordPhase(db,root,generation,out.cancelled?"cancelled":out.archiveErrors>0?"analysis_partial":"complete",true);
         }catch(Exception fatal){
             out.errors++;
             recordError(db,"","scan",fatal);
@@ -175,10 +175,6 @@ final class TreeScanner {
         return out;
     }
 
-    private static long oldGeneration(SQLiteDatabase db,String root) {
-        try(Cursor c=db.rawQuery("SELECT generation FROM scan_state WHERE id=1 AND tree_uri=?",
-                new String[]{root})) {return c.moveToFirst()?c.getLong(0):0;}
-    }
     private static void recordPhase(SQLiteDatabase db,String uri,long gen,String phase,boolean complete) {
         ContentValues row=new ContentValues();row.put("id",1);row.put("tree_uri",uri);
         row.put("generation",gen);row.put("phase",phase);row.put("complete",complete?1:0);

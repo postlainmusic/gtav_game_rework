@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 /** Persistent, read-only-from-source map. All metadata is kept locally. */
 final class Catalog extends SQLiteOpenHelper {
-    Catalog(Context context) { super(context, "gtav_catalog.db", null, 3); }
+    Catalog(Context context) { super(context, "gtav_catalog.db", null, 4); }
 
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE files (relative_path TEXT PRIMARY KEY NOT NULL,"+
@@ -16,6 +16,12 @@ final class Catalog extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX files_kind ON files(kind)");
         createArchiveTables(db);
         createMapTables(db);
+        // Fresh v4 schema keeps the legacy core columns and adds native diagnostics.
+        db.execSQL("ALTER TABLE rpf_archives ADD COLUMN issue_count INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("ALTER TABLE rpf_entries ADD COLUMN uncompressed_bytes INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("ALTER TABLE rpf_entries ADD COLUMN flags INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("ALTER TABLE rpf_entries ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("ALTER TABLE rpf_entries ADD COLUMN validation TEXT NOT NULL DEFAULT 'legacy_unverified'");
     }
 
     private static void createArchiveTables(SQLiteDatabase db) {
@@ -39,6 +45,10 @@ final class Catalog extends SQLiteOpenHelper {
                 "size_bytes INTEGER NOT NULL,modified_ms INTEGER NOT NULL,seen_generation INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX IF NOT EXISTS map_nodes_parent ON map_nodes(parent_path)");
         db.execSQL("CREATE INDEX IF NOT EXISTS map_nodes_generation ON map_nodes(seen_generation)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS map_nodes_staging("+
+                "relative_path TEXT PRIMARY KEY NOT NULL,parent_path TEXT NOT NULL,"+
+                "document_id TEXT NOT NULL,mime_type TEXT NOT NULL,is_directory INTEGER NOT NULL,"+
+                "size_bytes INTEGER NOT NULL,modified_ms INTEGER NOT NULL,seen_generation INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS scan_state("+
                 "id INTEGER PRIMARY KEY CHECK(id=1),tree_uri TEXT NOT NULL,"+
                 "generation INTEGER NOT NULL,phase TEXT NOT NULL,complete INTEGER NOT NULL,"+
@@ -59,6 +69,17 @@ final class Catalog extends SQLiteOpenHelper {
                     "ELSE 'rpf7_other' END WHERE substr(header_hex,1,8)='37465052'");
         }
         if(oldVersion<3)createMapTables(db);
+        if(oldVersion<4) {
+            createMapTables(db);
+            db.execSQL("ALTER TABLE rpf_archives ADD COLUMN issue_count INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE rpf_entries ADD COLUMN uncompressed_bytes INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE rpf_entries ADD COLUMN flags INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE rpf_entries ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE rpf_entries ADD COLUMN validation TEXT NOT NULL DEFAULT 'legacy_unverified'");
+            // Re-index because Java v0.3 never stored raw flags/validation.
+            db.execSQL("DELETE FROM rpf_entries");
+            db.execSQL("DELETE FROM rpf_archives");
+        }
     }
 
     static long[] totals(SQLiteDatabase db) {
