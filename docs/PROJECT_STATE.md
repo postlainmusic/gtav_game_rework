@@ -1,36 +1,37 @@
 # Project State | 2026-12-04
 
-## Verified project facts
-- Private GitHub: `postlainmusic/gtav_game_rework`.
-- Target TECNO KL7, Android 14 API 34, Helio G99, Mali-G57 MC2, Vulkan 1.1.177, 8GB RAM, no root.
-- User screenshots show GTAV root with `android/`, `update/`, `androida.rpf` through at least `androidl.rpf`; `android/` includes `audio/`, `data/`, `metadata.dat`.
-- Historical `libgtav.so` graphics crashes do not prove native engine functionality.
+## Confirmed inputs
+- Private repository: `postlainmusic/gtav_game_rework`.
+- KL7 Android 14, MT6789/Mali-G57 MC2, Vulkan 1.1.177, no root.
+- User's successful v0.1 SAF report: **182 files**, **68,777,854,034 bytes (64.05 GiB)**.
+- All 155 .rpf headers have little-endian magic `37 46 50 52` (0x52504637).
+- 128 OPEN, 27 NG; total 17,194 declared entries in OPEN archives.
+- OPEN archive tables+name blocks total 586,944 bytes. Maximum single reported table+names block is 38,816 bytes.
+- Source: `research/GTAV_RPF7_HEADER_STUDY.md`. No proprietary game data committed.
 
-## Delivered and validated
-- Rust scanner: CI passed: https://github.com/postlainmusic/gtav_game_rework/actions/runs/47302358687
-- Android app source: `android/` (Java Android SAF, local SQLite, read-only 32-byte header inspection, incremental size/mtime cache, explicit JSON export).
-- Android debug APK: Gradle compilation PASS, magic unit tests PASS, artifact upload PASS.
-- Android build run: https://github.com/postlainmusic/gtav_game_rework/actions/runs/47304709595
-- APK artifact name: `gtav-intelligence-android-debug`, artifact ID `15826576161`.
-- This is a debug prototype, **not on-device tested**. No claims of RPF decoding or 30 FPS.
+## Implemented source
+- `android/` v0.2: SAF inventory, header classifier fix, SQLite migration v1->v2.
+- Metadata-only OPEN RPF7 table reader. Validates bounds, reconstructs entry paths, indexes to local SQLite, and exports JSON with asset category.
+- NG/AES: header-only, no decryption, no extracted payloads.
+- Attribution to MIT ragekit parser preserved in `LICENSES/RAGEKIT-MIT.txt`.
+- v0.1 standalone debug APK previously built, and on-device file inventory demonstrated.
 
-## Cloudflare
-- D1 `gtav-game-rework-state`, UUID `a389e247-3ac7-4e48-9c50-b2f6f47d02eb` in APAC; schema created, compact state write/readback verified.
-- No Cloudflare Worker API deployed; currently metadata synchronized through connector operations only. Future chats must explicitly read GitHub or Cloudflare state.
+## Test evidence
+- Local JDK17 synthetic minimal OPEN/NG RPF7, malformed bounds: PASS for parser logic.
+- Local Java header classifier against all 155 observed 32-byte prefixes: PASS (128 OPEN + 27 NG).
+- Local JDK17 file-extension category test: PASS.
+- GitHub Actions v0.2 job failure: **no GitHub-hosted runner allocated**. Run IDs 47307397184, 47307573218, 47307914394; all jobs returned no steps, runner ID 0. The failures are before Java tests or Gradle invocation. Exact GitHub account / infrastructure cause unconfirmed.
+- Therefore **v0.2 Android APK not built**, app's RPF table parser not tested on KL7, and real RPF inner-entry decoding not verified.
 
-## Technical research
-- `RatPrez/ragekit` 0.3.1 is MIT C++20; supports RPF7 and nested archives according to inspected upstream documentation.
-- Critical mismatch: Android SAF document URI is not a filesystem path. The library's `Rpf::open(path)` and `open_memory(Bytes)` do not themselves solve bounded random-access on 1+ GB archives. Documented a future descriptor-based range reader in `research/RAGEKIT_REVIEW.md`.
+## Current gate
+- Restore ability to run Android Gradle builds on GitHub or another authorized build environment.
+- Install and verify v0.2 on KL7, inspect actual RPF7 OPEN table result in exported JSON.
+- Add nested archive parser and data/asset analytics after validation.
+- Cloudflare Worker authenticated synchronization remains unimplemented; D1 is updated through authorized connector calls.
+- Standalone GTA V execution, Vulkan feature support, FPS and size reduction remain unverified.
 
-## Next gates
-1. On-device install and filesystem access (user selects game folder).
-2. Real header compatibility observation from exported report.
-3. Bounded-memory RPF parser backend.
-4. Authenticated, user-consented Cloudflare Worker metadata sync.
-5. Actual game runtime investigation; benchmark only when executable path works.
-
-## Workflow policy
-- One-off workflows are allowed, should use cache, and should be removed after results are recorded.
-- Permanent APK workflow requires separate user approval.
-- Report PASS only with actual evidence.
-- Never upload user game assets, restricted code, keys or private full filesystem paths.
+## Project rules
+- Do not misstate tests or release a nonexistent APK.
+- No root, no DRM or security bypass, no copyrighted archives or keys uploaded.
+- Never create permanent APK build workflow without user approval; clean up temporary workflows after use.
+- GitHub remains the source of truth, D1 is a compact status mirror.

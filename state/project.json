@@ -3,64 +3,91 @@
   "project": "postlainmusic/gtav_game_rework",
   "updated_at": "2026-12-04",
   "source_of_truth": "github",
-  "phase": "rpf7_metadata_reader_source_implemented",
+  "phase": "v02_source_committed_android_ci_blocked",
   "device": {
     "model": "TECNO KL7",
     "android_api": 34,
     "vulkan": "1.1.177",
     "root": false
   },
-  "report": {
-    "source": "local SAF JSON supplied by user",
+  "verified_user_report": {
+    "size_bytes": 68777854034,
     "file_count": 182,
-    "bytes": 68777854034,
     "rpf7_count": 155,
-    "open_archives": 128,
-    "ng_archives": 27,
-    "open_declared_entries": 17194,
-    "open_declared_table_bytes": 586944,
-    "table_entries_verified_on_device": false
+    "open": 128,
+    "ng": 27,
+    "declared_open_entries": 17194,
+    "open_table_bytes": 586944,
+    "max_single_rpf_table_bytes": 38816,
+    "real_open_table_contents_tested": false
   },
   "components": [
     {
-      "id": "android_v01",
-      "status": "built_ci_passed_on_device_inventory_verified"
+      "id": "v01_android",
+      "source": "github",
+      "apk_build": "PASS",
+      "on_device_inventory": "PASS"
     },
     {
-      "id": "rpf7_reader_java",
-      "status": "source_implemented",
-      "synthetic_test": "local_jdk17_pass",
-      "android_ci": "runner_allocation_failure",
-      "on_device": "not_tested"
+      "id": "v02_magic",
+      "source": "implemented",
+      "synthetic_java_check": "PASS",
+      "observed_header_check": "PASS"
+    },
+    {
+      "id": "v02_rpf7_open_index",
+      "source": "implemented",
+      "synthetic_java_check": "PASS",
+      "android_build": "BLOCKED_NO_RUNNER",
+      "on_device": "NOT_TESTED"
+    },
+    {
+      "id": "v02_asset_categories",
+      "source": "implemented",
+      "synthetic_java_check": "PASS"
     },
     {
       "id": "cloudflare_d1",
-      "status": "state_mirror_operational"
+      "status": "operational_connector_mirror"
     },
     {
-      "id": "authenticated_cloudflare_worker",
-      "status": "planned"
+      "id": "cloudflare_worker_api",
+      "status": "not_deployed_auth_design_pending"
     },
     {
-      "id": "runtime_port",
-      "status": "research_only"
+      "id": "gta_v_runtime",
+      "status": "not_implemented"
     }
   ],
-  "ci": {
-    "workflow_run_ids": [
-      47307397184,
-      47307573218
-    ],
-    "reason": "hosted runner not allocated; zero job steps",
-    "android_v02_apk_available": false
+  "test_evidence": {
+    "local_java": "synthetic RPF7, invalid bounds, header corpus 155/155, asset suffix tests passed",
+    "github_android_ci": {
+      "status": "failed_before_job_steps",
+      "run_ids": [
+        47307397184,
+        47307573218,
+        47307914394
+      ],
+      "runner_id": 0,
+      "gradle_invoked": false
+    },
+    "v02_apk_available": false
   },
+  "next": [
+    "Android SDK Gradle CI runner available",
+    "Build and install v0.2 APK",
+    "Verify RPF7 OPEN tables on KL7",
+    "Build metadata-only nested archive index",
+    "Authenticated Cloudflare sync with user consent"
+  ],
   "security": {
-    "game_upload": false,
-    "keys_upload": false,
-    "private_repo": true
+    "no_game_upload": true,
+    "no_keys_upload": true,
+    "no_root": true
   },
   "cloudflare": {
+    "account": "connected",
     "database": "gtav-game-rework-state",
-    "database_uuid": "a389e247-3ac7-4e48-9c50-b2f6f47d02eb"
+    "uuid": "a389e247-3ac7-4e48-9c50-b2f6f47d02eb"
   }
 }

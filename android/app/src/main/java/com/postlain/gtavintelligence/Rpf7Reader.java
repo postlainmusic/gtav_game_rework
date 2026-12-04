@@ -10,7 +10,8 @@ import java.util.List;
 
 /**
  * Minimal metadata-only RPF7 table reader, based on the documented file layout in
- * RatPrez/ragekit (MIT). RPF7 table parsing logic is an adaptation of its parser.\n * See LICENSES/RAGEKIT-MIT.txt for attribution. No decryption or entry extraction.
+ * RatPrez/ragekit (MIT). RPF7 table parsing logic is an adaptation of its parser.
+ * See LICENSES/RAGEKIT-MIT.txt for attribution. No decryption or entry extraction.
  *
  * Reads at most MAX_TABLE_BYTES plus the 16-byte header from a forward-only SAF
  * InputStream. Never loads archive payloads, including 2+ GB files, into memory.
