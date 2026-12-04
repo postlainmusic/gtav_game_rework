@@ -1,0 +1,40 @@
+name: Temporary Android Analyzer validation
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-analyzer-test-temp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+          cache-read-only: false
+      - uses: android-actions/setup-android@v3
+      - name: Java header classifier unit tests
+        run: |
+          mkdir -p /tmp/gtav-magic-tests
+          javac -d /tmp/gtav-magic-tests android/app/src/main/java/com/postlain/gtavintelligence/Magic.java android/tests/MagicTest.java
+          java -cp /tmp/gtav-magic-tests MagicTest
+      - name: Build debug APK with Gradle cache
+        run: gradle --no-daemon -p android --build-cache --stacktrace :app:assembleDebug
+      - name: Assert APK exists
+        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload APK for on-device testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: gtav-intelligence-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
