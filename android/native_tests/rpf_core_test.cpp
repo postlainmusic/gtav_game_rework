@@ -25,7 +25,7 @@ MemoryReader fixture(uint32_t flags=0) {
     u32(r.b,4,2);u32(r.b,8,7);u32(r.b,12,0x4e45504f);
     u32(r.b,20,0x7fffff00);
     u32(r.b,24,1);u32(r.b,28,1);
-    r.b[32]=1;r.b[34]=4;r.b[37]=1;
+    r.b[32]=1;r.b[34]=0;r.b[37]=1;
     u32(r.b,40,4);u32(r.b,44,flags);
     const char names[]={0,'a','.','t','x','t',0};
     std::memcpy(r.b.data()+48,names,7);

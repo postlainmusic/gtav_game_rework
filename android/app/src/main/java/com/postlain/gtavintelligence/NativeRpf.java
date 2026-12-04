@@ -12,7 +12,14 @@ final class NativeRpf {
     private NativeRpf() {}
     static { System.loadLibrary("gtav_rpf"); }
     private static native String inspectFd(int fd, long bytes) throws IOException;
+    private static native String verifyEntryFd(int fd, long bytes, int entryIndex) throws IOException;
 
+    static JSONObject verifyEntry(ContentResolver resolver, Uri uri, long bytes, int index) throws Exception {
+        try (ParcelFileDescriptor pfd = resolver.openFileDescriptor(uri, "r")) {
+            if (pfd == null) throw new IOException("SAF descriptor unavailable");
+            return new JSONObject(verifyEntryFd(pfd.getFd(), bytes, index));
+        }
+    }
     static JSONObject inspect(ContentResolver resolver, Uri uri, long bytes) throws Exception {
         try (ParcelFileDescriptor pfd = resolver.openFileDescriptor(uri, "r")) {
             if (pfd == null) throw new IOException("SAF file descriptor unavailable");

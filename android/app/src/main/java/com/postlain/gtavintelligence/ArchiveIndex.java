@@ -5,6 +5,7 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -28,6 +29,8 @@ final class ArchiveIndex {
         JSONObject result=NativeRpf.inspect(resolver,uri,size);
         JSONArray entries=result.getJSONArray("entries");
         db.delete("rpf_entries","archive_path=?",new String[]{path});
+        db.delete("nested_archives","archive_path=?",new String[]{path});
+        db.delete("rpf_entry_checks","archive_path=?",new String[]{path});
         ContentValues a=new ContentValues();
         a.put("archive_path",path);
         a.put("size_bytes",size);
@@ -53,9 +56,59 @@ final class ArchiveIndex {
             row.put("uncompressed_bytes",e.getLong("uncompressed_bytes"));
             row.put("flags",e.getLong("flags"));
             row.put("encrypted",e.getBoolean("encrypted")?1:0);
+            row.put("compressed",e.getBoolean("compressed")?1:0);
             row.put("validation",e.getString("validation"));
             if(db.insertWithOnConflict("rpf_entries",null,row,SQLiteDatabase.CONFLICT_REPLACE)<0)
                 throw new java.io.IOException("Archive member insert failed");
         }
+        JSONArray nested=result.optJSONArray("nested_archives");
+        if(nested!=null)for(int i=0;i<nested.length();i++){
+            JSONObject n=nested.getJSONObject(i);
+            ContentValues row=new ContentValues();
+            row.put("archive_path",path);
+            row.put("virtual_path",n.getString("path"));
+            row.put("depth",n.getInt("depth"));
+            row.put("status",n.getString("status"));
+            row.put("encryption",n.optString("encryption",""));
+            row.put("entry_count",n.optLong("entry_count",0));
+            row.put("issue_count",n.optLong("issues",0));
+            if(n.has("error"))row.put("error",n.getString("error"));
+            if(db.insertWithOnConflict("nested_archives",null,row,SQLiteDatabase.CONFLICT_REPLACE)<0)
+                throw new java.io.IOException("Nested archive metadata insert failed");
+        }
+    }
+
+    // Decodes one eligible real entry on-device and records a diagnostic CRC32.
+    // This is not a reference SHA-256 comparison or full-dataset verification.
+    static String verifySample(ContentResolver resolver, Uri tree, SQLiteDatabase db) throws Exception {
+        String archive,id,entryName;
+        int index;
+        long size;
+        try(android.database.Cursor c=db.rawQuery(
+                "SELECT e.archive_path,m.document_id,a.size_bytes,e.entry_index,e.entry_path "+
+                "FROM rpf_entries e JOIN map_nodes m ON m.relative_path=e.archive_path "+
+                "JOIN rpf_archives a ON a.archive_path=e.archive_path "+
+                "WHERE e.entry_kind='binary' AND e.validation='verified_structure' "+
+                "AND e.encrypted=0 AND e.flags=0 AND e.uncompressed_bytes BETWEEN 1 AND 67108864 "+
+                "ORDER BY e.compressed DESC,e.uncompressed_bytes ASC LIMIT 1",null)) {
+            if(!c.moveToFirst())return "No eligible binary entry found for sample decode.";
+            archive=c.getString(0);id=c.getString(1);size=c.getLong(2);
+            index=c.getInt(3);entryName=c.getString(4);
+        }
+        Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,id);
+        JSONObject result=NativeRpf.verifyEntry(resolver,uri,size,index);
+        ContentValues value=new ContentValues();
+        value.put("archive_path",archive);
+        value.put("entry_index",index);
+        value.put("decoded_bytes",result.getLong("decoded_bytes"));
+        value.put("crc32",result.getLong("crc32"));
+        value.put("status","decoded_crc32");
+        value.put("checked_ms",System.currentTimeMillis());
+        if(db.insertWithOnConflict("rpf_entry_checks",null,value,SQLiteDatabase.CONFLICT_REPLACE)<0)
+            throw new java.io.IOException("Cannot persist decode diagnostic");
+        return "Decoded sample: "+archive+"!/"+entryName+
+                "\nBytes "+result.getLong("decoded_bytes")+
+                ", CRC32 "+Long.toHexString(result.getLong("crc32"))+
+                "\nIndependent content verification: NOT DONE";
     }
 }

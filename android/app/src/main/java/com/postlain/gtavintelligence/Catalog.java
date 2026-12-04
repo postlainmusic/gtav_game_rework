@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 /** Persistent, read-only-from-source map. All metadata is kept locally. */
 final class Catalog extends SQLiteOpenHelper {
-    Catalog(Context context) { super(context, "gtav_catalog.db", null, 4); }
+    Catalog(Context context) { super(context, "gtav_catalog.db", null, 5); }
 
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE files (relative_path TEXT PRIMARY KEY NOT NULL,"+
@@ -22,6 +22,8 @@ final class Catalog extends SQLiteOpenHelper {
         db.execSQL("ALTER TABLE rpf_entries ADD COLUMN flags INTEGER NOT NULL DEFAULT 0");
         db.execSQL("ALTER TABLE rpf_entries ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0");
         db.execSQL("ALTER TABLE rpf_entries ADD COLUMN validation TEXT NOT NULL DEFAULT 'legacy_unverified'");
+        db.execSQL("ALTER TABLE rpf_entries ADD COLUMN compressed INTEGER NOT NULL DEFAULT 0");
+        createV5Tables(db);
     }
 
     private static void createArchiveTables(SQLiteDatabase db) {
@@ -38,6 +40,18 @@ final class Catalog extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX IF NOT EXISTS rpf_entries_kind ON rpf_entries(entry_kind)");
     }
 
+    private static void createV5Tables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS nested_archives("+
+                "archive_path TEXT NOT NULL,virtual_path TEXT NOT NULL,"+
+                "depth INTEGER NOT NULL,status TEXT NOT NULL,encryption TEXT NOT NULL,"+
+                "entry_count INTEGER NOT NULL,issue_count INTEGER NOT NULL,error TEXT,"+
+                "PRIMARY KEY(archive_path,virtual_path))");
+        db.execSQL("CREATE TABLE IF NOT EXISTS rpf_entry_checks("+
+                "archive_path TEXT NOT NULL,entry_index INTEGER NOT NULL,"+
+                "decoded_bytes INTEGER NOT NULL,crc32 INTEGER NOT NULL,"+
+                "status TEXT NOT NULL,error TEXT,checked_ms INTEGER NOT NULL,"+
+                "PRIMARY KEY(archive_path,entry_index))");
+    }
     private static void createMapTables(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE IF NOT EXISTS map_nodes("+
                 "relative_path TEXT PRIMARY KEY NOT NULL,parent_path TEXT NOT NULL,"+
@@ -77,6 +91,13 @@ final class Catalog extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE rpf_entries ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE rpf_entries ADD COLUMN validation TEXT NOT NULL DEFAULT 'legacy_unverified'");
             // Re-index because Java v0.3 never stored raw flags/validation.
+            db.execSQL("DELETE FROM rpf_entries");
+            db.execSQL("DELETE FROM rpf_archives");
+        }
+        if(oldVersion<5) {
+            db.execSQL("ALTER TABLE rpf_entries ADD COLUMN compressed INTEGER NOT NULL DEFAULT 0");
+            createV5Tables(db);
+            // v4 did not distinguish compressed data by raw 24-bit stored field.
             db.execSQL("DELETE FROM rpf_entries");
             db.execSQL("DELETE FROM rpf_archives");
         }
