@@ -1,18 +1,38 @@
-# GTA V Intelligence Android (early prototype)
+# GTA V Intelligence Android v0.2.0 (source)
 
-Android Java (no third-party runtime dependencies). Designed for API 26+, target 34, specifically TECNO KL7 (Android 14). Build using Android Gradle Plugin 8.7.3 / Gradle 8.10.2 / JDK17 / Android SDK 35.
+Android Java, no third-party runtime dependencies; API26+, target API34, designed for TECNO KL7 Android14.
 
-- Grant SAF read permission for the GTA V directory using Android's system picker.
-- Tap Scan. Walk document-tree metadata, read up to **32 bytes** from changed files, and store results in app-private SQLite.
-- Cancel stops after current operation; metadata already committed in batches is preserved. Re-running skips unchanged files when size and modified time are trustworthy.
-- Export JSON via Android's system save dialog; export is explicitly user-initiated.
-- No Internet permission, no root access, no modification of game files, no 64 GB unpack/copy.
-- RPF magic-byte detection does **not** establish archive parsing support.
-- Cloudflare state synchronization is separate and not built into this prototype.
+## Features
 
-Known caveats:
-- SAF provider throughput depends on the file manager/storage backend.
-- Some providers omit size/mtime, forcing a new 32-byte probe.
-- Switching folders intentionally discards the prior index (one catalog per chosen tree in this MVP).
-- Folder index can't detect removals until a future reconciliation implementation.
-- APK not considered validated until GitHub Android build and on-device test.
+- Android SAF directory picker, persists read-only folder permission.
+- Read-only recursive file inventory with SQLite cache (size+mtime) and explicit JSON export.
+- Fixes v0.1 RPF7 classification from real 155 archive headers (`37 46 50 52`).
+- Parses RPF7 `OPEN` archives: bounded forward-only archive table and name pool read (8MiB total max); validates directory tree and entry offsets; writes metadata-only virtual member index to SQLite.
+- NG/AES archives: reports header entry count and encryption flag only; no decryption.
+- Preserves existing v0.1 scan metadata through SQLite v1->v2 migration; re-running a scan can index archives from the old inventory.
+- Classifies member names by likely asset family (texture, model, audio, world, animation, shader, script, etc.) in JSON export.
+- No root, no Internet permission, no source write, no bulk archive unpack/copy.
+
+## Build
+
+```
+gradle -p android :app:assembleDebug
+```
+
+Gradle 8.10.2, Android Gradle Plugin 8.7.3, JDK17, Android SDK35.
+
+## Validation status
+
+- Java core logic checked locally against synthetic fixture and 155 observed headers.
+- GitHub Actions attempts for v0.2 fail before runner allocation, so **Android build and on-device integration have not passed**.
+- v0.1 APK remains the last Android version built and on-device inventory was demonstrated.
+- Until real table reading is run on KL7, the 17,194 entry count is derived only from archive headers.
+
+## Caveats
+
+- This is an offline diagnostic app, not a GTA V game port.
+- Only first-level archive entry tables are indexed. Nested RPF contents and resource data are not decoded.
+- SAF provider performance, naming rules and seek support vary. No file-descriptor hacks or privileged paths.
+- Unavailable metadata (size/mtime) can cause repeated header reads.
+- Deleted source files are not yet pruned from existing indexes; selecting a different root resets the database.
+- JSON reports are exported only after the user explicitly selects a destination and may reveal relative filenames; inspect before sharing.
