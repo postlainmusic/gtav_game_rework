@@ -95,6 +95,28 @@ int main() {
     auto rh=probe_rsc7(resource,resource.b.size(),ri.entries[0]);
     assert(rh.status=="rsc7_header_verified" && rh.version==13);
     assert(rh.system_bytes==131072 && rh.graphics_bytes==0);
+    // RSC7 streamed resource body: 128 KiB system segment and no graphics pages.
+    std::vector<uint8_t> body(131072,'X');
+    std::vector<uint8_t> deflated(compressBound(body.size())+64);
+    z_stream rz{};
+    assert(deflateInit2(&rz,Z_BEST_COMPRESSION,Z_DEFLATED,-MAX_WBITS,8,Z_DEFAULT_STRATEGY)==Z_OK);
+    rz.next_in=body.data();rz.avail_in=static_cast<uInt>(body.size());
+    rz.next_out=deflated.data();rz.avail_out=static_cast<uInt>(deflated.size());
+    assert(deflate(&rz,Z_FINISH)==Z_STREAM_END);
+    size_t rlen=rz.total_out;deflateEnd(&rz);
+    resource.b.resize(512+16+rlen);
+    std::memcpy(resource.b.data()+528,deflated.data(),rlen);
+    resource.b[34]=uint8_t(16+rlen);
+    resource.b[35]=uint8_t((16+rlen)>>8);
+    resource.b[36]=uint8_t((16+rlen)>>16);
+    auto revised=inspect(resource,resource.b.size());
+    std::vector<uint8_t> extracted;
+    auto result_rsc=decode_rsc7(resource,resource.b.size(),revised.entries[0],
+      [&](const uint8_t* p,size_t n){extracted.insert(extracted.end(),p,p+n);return true;});
+    assert(extracted==body && result_rsc.inflated_bytes==body.size());
+    auto cut_rsc=resource;cut_rsc.b.resize(cut_rsc.b.size()-1);
+    try{decode_rsc7(cut_rsc,cut_rsc.b.size(),revised.entries[0],ChunkSink{});assert(false);}
+    catch(const std::runtime_error&){}
     auto bad_rsc=resource;bad_rsc.b[512]=0;
     auto badh=probe_rsc7(bad_rsc,bad_rsc.b.size(),ri.entries[0]);
     assert(badh.status=="unverified");

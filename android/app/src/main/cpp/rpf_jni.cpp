@@ -74,3 +74,46 @@ Java_com_postlain_gtavintelligence_NativeRpf_verifyEntryFd(
     env->ThrowNew(env->FindClass("java/io/IOException"),e.what());return nullptr;
   }
 }
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_postlain_gtavintelligence_NativeRpf_verifyResourceFd(
+        JNIEnv* env,jclass,jint fd,jlong bytes,jint entry_index,jobject digest){
+  if(fd<0||bytes<0||entry_index<0||digest==nullptr){
+    env->ThrowNew(env->FindClass("java/io/IOException"),"Invalid resource verification request");
+    return nullptr;
+  }
+  try{
+    gtav::FdReader reader(fd);
+    auto meta=gtav::inspect(reader,static_cast<uint64_t>(bytes));
+    const gtav::Entry* found=nullptr;
+    for(const auto& e:meta.entries)if(e.index==static_cast<uint32_t>(entry_index)){
+      found=&e;break;
+    }
+    if(!found)throw std::runtime_error("Resource member not found");
+    jclass cls=env->GetObjectClass(digest);
+    if(!cls)throw std::runtime_error("Missing SHA-256 digest");
+    jmethodID update=env->GetMethodID(cls,"update","([BII)V");
+    if(!update)throw std::runtime_error("Missing digest update");
+    jbyteArray block=env->NewByteArray(65536);
+    if(!block)throw std::runtime_error("Unable to allocate SHA block");
+    auto result=gtav::decode_rsc7(reader,static_cast<uint64_t>(bytes),*found,
+      [&](const uint8_t* b,size_t n){
+        if(n>65536)return false;
+        env->SetByteArrayRegion(block,0,static_cast<jsize>(n),
+                                reinterpret_cast<const jbyte*>(b));
+        if(env->ExceptionCheck())return false;
+        env->CallVoidMethod(digest,update,block,0,static_cast<jint>(n));
+        return !env->ExceptionCheck();
+      });
+    env->DeleteLocalRef(block);env->DeleteLocalRef(cls);
+    std::string out="{\"validation\":\"rsc7_page_stream_decoded\",\"version\":"+
+      std::to_string(result.version)+",\"decoded_bytes\":"+
+      std::to_string(result.inflated_bytes)+",\"zero_padded_bytes\":"+
+      std::to_string(result.zero_padded_bytes)+",\"total_bytes\":"+
+      std::to_string(result.total_bytes)+",\"crc32\":"+
+      std::to_string(result.crc32)+"}";
+    return env->NewStringUTF(out.c_str());
+  }catch(const std::exception& e){
+    env->ThrowNew(env->FindClass("java/io/IOException"),e.what());return nullptr;
+  }
+}
