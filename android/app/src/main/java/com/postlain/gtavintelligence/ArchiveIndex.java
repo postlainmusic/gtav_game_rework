@@ -32,6 +32,7 @@ final class ArchiveIndex {
         db.delete("nested_archives","archive_path=?",new String[]{path});
         db.delete("rpf_resources","archive_path=?",new String[]{path});
         db.delete("rpf_entry_checks","archive_path=?",new String[]{path});
+        db.delete("rpf_resource_checks","archive_path=?",new String[]{path});
         ContentValues a=new ContentValues();
         a.put("archive_path",path);
         a.put("size_bytes",size);
@@ -94,6 +95,43 @@ final class ArchiveIndex {
             if(db.insertWithOnConflict("nested_archives",null,row,SQLiteDatabase.CONFLICT_REPLACE)<0)
                 throw new java.io.IOException("Nested archive metadata insert failed");
         }
+    }
+
+    // Decodes RSC7 page stream with a 64 MiB bound and returns normalized SHA-256.
+    static String verifyResourceSample(ContentResolver resolver, Uri tree, SQLiteDatabase db) throws Exception {
+        String archive,id,name;
+        int index;
+        long size;
+        try(Cursor c=db.rawQuery(
+                "SELECT r.archive_path,m.document_id,a.size_bytes,r.entry_index,r.entry_path "+
+                "FROM rpf_resources r JOIN map_nodes m ON m.relative_path=r.archive_path "+
+                "JOIN rpf_archives a ON a.archive_path=r.archive_path "+
+                "WHERE r.status='rsc7_header_verified' AND "+
+                "(r.system_bytes+r.graphics_bytes) BETWEEN 1 AND 67108864 "+
+                "ORDER BY CASE WHEN lower(r.entry_path) LIKE '%.ytd' THEN 0 ELSE 1 END,"+
+                "(r.system_bytes+r.graphics_bytes) ASC LIMIT 1",null)){
+            if(!c.moveToFirst())return "No eligible RSC7 resource header available.";
+            archive=c.getString(0);id=c.getString(1);size=c.getLong(2);
+            index=c.getInt(3);name=c.getString(4);
+        }
+        JSONObject result=NativeRpf.verifyResource(
+                resolver,DocumentsContract.buildDocumentUriUsingTree(tree,id),size,index);
+        ContentValues value=new ContentValues();
+        value.put("archive_path",archive);value.put("entry_index",index);
+        value.put("decoded_bytes",result.getLong("decoded_bytes"));
+        value.put("zero_padded_bytes",result.getLong("zero_padded_bytes"));
+        value.put("total_bytes",result.getLong("total_bytes"));
+        value.put("crc32",result.getLong("crc32"));
+        value.put("sha256",result.getString("sha256"));
+        value.put("status","rsc7_page_stream_decoded");
+        value.put("checked_ms",System.currentTimeMillis());
+        if(db.insertWithOnConflict("rpf_resource_checks",null,value,SQLiteDatabase.CONFLICT_REPLACE)<0)
+            throw new java.io.IOException("Cannot store resource stream checksum");
+        return "RSC7 decoded: "+archive+"!/"+name+
+                "\nInflated "+result.getLong("decoded_bytes")+
+                ", zero padded "+result.getLong("zero_padded_bytes")+
+                "\nSHA-256 "+result.getString("sha256")+
+                "\nTyped YTD/YDR asset parsing: NOT IMPLEMENTED";
     }
 
     // Decodes one eligible real entry on-device and records a diagnostic CRC32.

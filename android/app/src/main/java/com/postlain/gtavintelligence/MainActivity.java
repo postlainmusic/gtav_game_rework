@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
     private volatile boolean running;
     private Uri folder;
     private TextView status;
-    private Button pick,scan,stop,export,verify;
+    private Button pick,scan,stop,export,verify,resourceVerify;
     private Catalog catalog;
 
     @Override public void onCreate(Bundle state) {
@@ -46,14 +46,15 @@ public final class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(22*getResources().getDisplayMetrics().density);
         root.setPadding(pad,pad,pad,pad);scroll.addView(root);
-        root.addView(text("GTA V REWORK DATA ENGINE v0.5",22,true));
+        root.addView(text("GTA V REWORK DATA ENGINE v0.6",22,true));
         root.addView(text("Map first • Analyze second • Read-only • Offline • No root",14,false));
         root.addView(text("Stage 1 stores all folders and file locations. Stage 2 reads only changed headers and bounded RPF tables using native random access. No game payload is copied.",14,false));
         pick=button(root,"1. Choose GTA V directory",v->choose());
         scan=button(root,"2. Map filesystem then analyze RPF",v->begin());
         stop=button(root,"Cancel scan",v->cancel.set(true));
         verify=button(root,"3. Verify one decoded GTA V entry",v->verifySample());
-        export=button(root,"4. Export compressed JSON report",v->chooseExport());
+        resourceVerify=button(root,"4. Verify one RSC7 resource",v->verifyResource());
+        export=button(root,"5. Export compressed JSON report",v->chooseExport());
         status=text("",14,false);root.addView(status);
         setContentView(scroll);render();
     }
@@ -69,7 +70,7 @@ public final class MainActivity extends Activity {
     }
     private void render() {
         scan.setEnabled(!running&&folder!=null);pick.setEnabled(!running);
-        stop.setEnabled(running);export.setEnabled(!running);verify.setEnabled(!running&&folder!=null);
+        stop.setEnabled(running);export.setEnabled(!running);verify.setEnabled(!running&&folder!=null);resourceVerify.setEnabled(!running&&folder!=null);
         status.setText(folder==null?"No folder selected":"Folder granted: "+folder.getLastPathSegment());
     }
     private void choose() {
@@ -80,7 +81,7 @@ public final class MainActivity extends Activity {
     private void chooseExport() {
         Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.setType("application/gzip");i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.putExtra(Intent.EXTRA_TITLE,"gtav-intelligence-v05-report.json.gz");
+        i.putExtra(Intent.EXTRA_TITLE,"gtav-intelligence-v06-report.json.gz");
         startActivityForResult(i,EXPORT);
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
@@ -120,6 +121,19 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->{running=false;render();status.setText(done);});
         });
     }
+    private void verifyResource() {
+        if(folder==null||running)return;
+        running=true;render();
+        Uri tree=folder;
+        worker.execute(()->{
+            String message;
+            try{message=ArchiveIndex.verifyResourceSample(
+                    getContentResolver(),tree,catalog.getWritableDatabase());}
+            catch(Exception e){message="RSC7 verification failed: "+e.getMessage();}
+            final String done=message;
+            runOnUiThread(()->{running=false;render();status.setText(done);});
+        });
+    }
     private void begin() {
         if(folder==null||running)return;
         cancel.set(false);running=true;render();
@@ -153,7 +167,7 @@ public final class MainActivity extends Activity {
                 SQLiteDatabase db=catalog.getReadableDatabase();
                 long[] totals=Catalog.totals(db),archives=Catalog.archiveTotals(db),map=Catalog.mapTotals(db);
                 out.beginObject();
-                out.name("schema_version").value(5);
+                out.name("schema_version").value(6);
                 out.name("source").value("local-read-only-saf");
                 try(Cursor state=db.rawQuery("SELECT phase,complete,generation FROM scan_state WHERE id=1",null)){
                     if(state.moveToFirst()) {
@@ -262,6 +276,20 @@ public final class MainActivity extends Activity {
                         out.name("status").value(c.getString(4));out.name("checked_ms").value(c.getLong(5));
                         out.name("sha256").value(c.getString(6));
                         out.endObject();
+                    }
+                }out.endArray();
+                out.name("decoded_resource_samples").beginArray();
+                try(Cursor c=db.rawQuery("SELECT archive_path,entry_index,decoded_bytes,zero_padded_bytes,total_bytes,crc32,sha256,status,checked_ms FROM rpf_resource_checks ORDER BY checked_ms",null)){
+                    while(c.moveToNext()){
+                        out.beginObject();out.name("archive").value(c.getString(0));
+                        out.name("index").value(c.getLong(1));
+                        out.name("decoded_bytes").value(c.getLong(2));
+                        out.name("zero_padded_bytes").value(c.getLong(3));
+                        out.name("total_bytes").value(c.getLong(4));
+                        out.name("crc32").value(c.getLong(5));
+                        out.name("sha256").value(c.getString(6));
+                        out.name("status").value(c.getString(7));
+                        out.name("checked_ms").value(c.getLong(8));out.endObject();
                     }
                 }out.endArray();out.endObject();
             }

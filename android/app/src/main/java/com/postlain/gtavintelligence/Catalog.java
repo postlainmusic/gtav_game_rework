@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 /** Persistent, read-only-from-source map. All metadata is kept locally. */
 final class Catalog extends SQLiteOpenHelper {
-    Catalog(Context context) { super(context, "gtav_catalog.db", null, 5); }
+    Catalog(Context context) { super(context, "gtav_catalog.db", null, 6); }
 
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE files (relative_path TEXT PRIMARY KEY NOT NULL,"+
@@ -24,6 +24,7 @@ final class Catalog extends SQLiteOpenHelper {
         db.execSQL("ALTER TABLE rpf_entries ADD COLUMN validation TEXT NOT NULL DEFAULT 'legacy_unverified'");
         db.execSQL("ALTER TABLE rpf_entries ADD COLUMN compressed INTEGER NOT NULL DEFAULT 0");
         createV5Tables(db);
+        createV6Tables(db);
     }
 
     private static void createArchiveTables(SQLiteDatabase db) {
@@ -57,6 +58,14 @@ final class Catalog extends SQLiteOpenHelper {
                 "archive_path TEXT NOT NULL,entry_index INTEGER NOT NULL,"+
                 "decoded_bytes INTEGER NOT NULL,crc32 INTEGER NOT NULL,sha256 TEXT NOT NULL,"+
                 "status TEXT NOT NULL,error TEXT,checked_ms INTEGER NOT NULL,"+
+                "PRIMARY KEY(archive_path,entry_index))");
+    }
+    private static void createV6Tables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS rpf_resource_checks("+
+                "archive_path TEXT NOT NULL,entry_index INTEGER NOT NULL,"+
+                "decoded_bytes INTEGER NOT NULL,zero_padded_bytes INTEGER NOT NULL,"+
+                "total_bytes INTEGER NOT NULL,crc32 INTEGER NOT NULL,sha256 TEXT NOT NULL,"+
+                "status TEXT NOT NULL,checked_ms INTEGER NOT NULL,"+
                 "PRIMARY KEY(archive_path,entry_index))");
     }
     private static void createMapTables(SQLiteDatabase db) {
@@ -108,6 +117,7 @@ final class Catalog extends SQLiteOpenHelper {
             db.execSQL("DELETE FROM rpf_entries");
             db.execSQL("DELETE FROM rpf_archives");
         }
+        if(oldVersion<6)createV6Tables(db);
     }
 
     static long[] totals(SQLiteDatabase db) {
