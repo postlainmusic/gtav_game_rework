@@ -3,7 +3,7 @@
   "project": "postlainmusic/gtav_game_rework",
   "updated_at": "2026-12-04",
   "source_of_truth": "github",
-  "phase": "v02_source_committed_android_ci_blocked",
+  "phase": "v02_android_apk_built_waiting_on_device_rpf_validation",
   "device": {
     "model": "TECNO KL7",
     "android_api": 34,
@@ -38,7 +38,7 @@
       "id": "v02_rpf7_open_index",
       "source": "implemented",
       "synthetic_java_check": "PASS",
-      "android_build": "BLOCKED_NO_RUNNER",
+      "android_build": "PASS",
       "on_device": "NOT_TESTED"
     },
     {
@@ -62,21 +62,27 @@
   "test_evidence": {
     "local_java": "synthetic RPF7, invalid bounds, header corpus 155/155, asset suffix tests passed",
     "github_android_ci": {
-      "status": "failed_before_job_steps",
-      "run_ids": [
-        47307397184,
-        47307573218,
-        47307914394
-      ],
-      "runner_id": 0,
-      "gradle_invoked": false
+      "status": "success",
+      "run_id": 47311071902,
+      "runner_id": 1000004121,
+      "gradle_invoked": true,
+      "java_parser_tests": "PASS",
+      "android_sdk": "PASS",
+      "apk_build": "PASS",
+      "apk_upload": "PASS"
     },
-    "v02_apk_available": false
+    "v02_apk_available": true,
+    "android_debug_apk": {
+      "artifact_id": 15828709334,
+      "name": "gtav-intelligence-v02-debug",
+      "apk_bytes": 25689,
+      "sha256": "a7c912c105adfa2456b26b4130f17bf81008ad47460489f65d20aa3e805d8861",
+      "run_id": 47311071902
+    }
   },
   "next": [
-    "Android SDK Gradle CI runner available",
-    "Build and install v0.2 APK",
-    "Verify RPF7 OPEN tables on KL7",
+    "Install and verify v0.2 APK on KL7",
+    "Check real RPF7 OPEN tables and JSON report",
     "Build metadata-only nested archive index",
     "Authenticated Cloudflare sync with user consent"
   ],
@@ -89,5 +95,6 @@
     "account": "connected",
     "database": "gtav-game-rework-state",
     "uuid": "a389e247-3ac7-4e48-9c50-b2f6f47d02eb"
-  }
+  },
+  "repository_visibility": "public"
 }
