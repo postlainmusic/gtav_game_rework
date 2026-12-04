@@ -46,6 +46,13 @@ final class Catalog extends SQLiteOpenHelper {
                 "depth INTEGER NOT NULL,status TEXT NOT NULL,encryption TEXT NOT NULL,"+
                 "entry_count INTEGER NOT NULL,issue_count INTEGER NOT NULL,error TEXT,"+
                 "PRIMARY KEY(archive_path,virtual_path))");
+        db.execSQL("CREATE TABLE IF NOT EXISTS rpf_resources("+
+                "archive_path TEXT NOT NULL,entry_index INTEGER NOT NULL,"+
+                "entry_path TEXT NOT NULL,status TEXT NOT NULL,"+
+                "resource_version INTEGER NOT NULL,system_flags INTEGER NOT NULL,"+
+                "graphics_flags INTEGER NOT NULL,system_bytes INTEGER NOT NULL,"+
+                "graphics_bytes INTEGER NOT NULL,error TEXT,"+
+                "PRIMARY KEY(archive_path,entry_index))");
         db.execSQL("CREATE TABLE IF NOT EXISTS rpf_entry_checks("+
                 "archive_path TEXT NOT NULL,entry_index INTEGER NOT NULL,"+
                 "decoded_bytes INTEGER NOT NULL,crc32 INTEGER NOT NULL,sha256 TEXT NOT NULL,"+

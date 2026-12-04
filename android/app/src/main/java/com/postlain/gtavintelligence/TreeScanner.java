@@ -93,6 +93,12 @@ final class TreeScanner {
             try {
                 db.execSQL("DELETE FROM rpf_entries WHERE archive_path NOT IN "+
                         "(SELECT relative_path FROM map_nodes_staging WHERE is_directory=0)");
+                db.execSQL("DELETE FROM nested_archives WHERE archive_path NOT IN "+
+                        "(SELECT relative_path FROM map_nodes_staging WHERE is_directory=0)");
+                db.execSQL("DELETE FROM rpf_resources WHERE archive_path NOT IN "+
+                        "(SELECT relative_path FROM map_nodes_staging WHERE is_directory=0)");
+                db.execSQL("DELETE FROM rpf_entry_checks WHERE archive_path NOT IN "+
+                        "(SELECT relative_path FROM map_nodes_staging WHERE is_directory=0)");
                 db.execSQL("DELETE FROM rpf_archives WHERE archive_path NOT IN "+
                         "(SELECT relative_path FROM map_nodes_staging WHERE is_directory=0)");
                 db.execSQL("DELETE FROM files WHERE relative_path NOT IN "+

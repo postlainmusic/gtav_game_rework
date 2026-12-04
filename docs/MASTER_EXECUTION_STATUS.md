@@ -8,7 +8,7 @@ Phase | State | Evidence / Missing
 04 Crypto+Compression | PARTIAL/BLOCKED | Strict raw DEFLATE; NG/AES require valid keys
 05 Recursive+VFS | PARTIAL | Bounded nested RPF inspection; no general mount manager
 06 Verification | PARTIAL | Native decoded CRC32, streaming SHA-256, offline differential CLI
-07 Resource | NOT IMPLEMENTED | RSC7/YTD/YDR decoded resource data
+07 Resource | PARTIAL | RSC7 header/page flag probe; YTD/YDR content not decoded
 08 Streaming | NOT IMPLEMENTED | Async scheduling, cache budget, LOD
 09 Graphics | NOT IMPLEMENTED | Vulkan 1.1 rendering proof
 10 Audio | NOT IMPLEMENTED | AWC playback

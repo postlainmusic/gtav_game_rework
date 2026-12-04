@@ -229,6 +229,18 @@ public final class MainActivity extends Activity {
                         out.name("reason").value(c.getString(2));out.endObject();
                     }
                 }out.endArray();
+                out.name("rsc7_resource_headers").beginArray();
+                try(Cursor c=db.rawQuery("SELECT archive_path,entry_index,entry_path,status,resource_version,system_flags,graphics_flags,system_bytes,graphics_bytes,error FROM rpf_resources ORDER BY archive_path,entry_index",null)){
+                    while(c.moveToNext()){
+                        out.beginObject();out.name("archive").value(c.getString(0));
+                        out.name("index").value(c.getLong(1));out.name("path").value(c.getString(2));
+                        out.name("status").value(c.getString(3));out.name("version").value(c.getLong(4));
+                        out.name("system_flags").value(c.getLong(5));out.name("graphics_flags").value(c.getLong(6));
+                        out.name("system_bytes").value(c.getLong(7));out.name("graphics_bytes").value(c.getLong(8));
+                        if(!c.isNull(9))out.name("error").value(c.getString(9));
+                        out.endObject();
+                    }
+                }out.endArray();
                 out.name("nested_archives").beginArray();
                 try(Cursor c=db.rawQuery("SELECT archive_path,virtual_path,depth,status,encryption,entry_count,issue_count,error FROM nested_archives ORDER BY archive_path,virtual_path",null)){
                     while(c.moveToNext()){

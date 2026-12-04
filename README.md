@@ -2,13 +2,13 @@
 
 Current milestone v0.5 is an Android ARM64 read-only GTA V dataset
 analyzer with native RPF7 metadata parsing, bounded nested archive
-inspection, strict streaming raw-DEFLATE/plain binary decoding, native
+inspection, RSC7 resource header/page flag probing, strict streaming raw-DEFLATE/plain binary decoding, native
 SHA-256 sample verification, SQLite archive catalog and compressed
 JSON report export. This is not a playable GTA V port.
 
 Game files remain on the Android device through read-only SAF.
 No root, game data uploads, NGLauncher binaries or encryption keys.
-AES/NG need valid authorized keys. RSC7 resource decoding and actual
+AES/NG need valid authorized keys. RSC7 resource payload decoding and actual
 texture/model/map rendering have NOT been implemented.
 
 - Build: gradle -p android --build-cache :app:assembleDebug

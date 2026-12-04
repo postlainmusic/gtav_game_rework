@@ -30,6 +30,7 @@ final class ArchiveIndex {
         JSONArray entries=result.getJSONArray("entries");
         db.delete("rpf_entries","archive_path=?",new String[]{path});
         db.delete("nested_archives","archive_path=?",new String[]{path});
+        db.delete("rpf_resources","archive_path=?",new String[]{path});
         db.delete("rpf_entry_checks","archive_path=?",new String[]{path});
         ContentValues a=new ContentValues();
         a.put("archive_path",path);
@@ -60,6 +61,23 @@ final class ArchiveIndex {
             row.put("validation",e.getString("validation"));
             if(db.insertWithOnConflict("rpf_entries",null,row,SQLiteDatabase.CONFLICT_REPLACE)<0)
                 throw new java.io.IOException("Archive member insert failed");
+        }
+        JSONArray resourceHeaders=result.optJSONArray("resource_headers");
+        if(resourceHeaders!=null)for(int i=0;i<resourceHeaders.length();i++){
+            JSONObject e=resourceHeaders.getJSONObject(i);
+            ContentValues row=new ContentValues();
+            row.put("archive_path",path);
+            row.put("entry_index",e.getInt("index"));
+            row.put("entry_path",e.getString("path"));
+            row.put("status",e.getString("status"));
+            row.put("resource_version",e.getLong("version"));
+            row.put("system_flags",e.getLong("system_flags"));
+            row.put("graphics_flags",e.getLong("graphics_flags"));
+            row.put("system_bytes",e.getLong("system_bytes"));
+            row.put("graphics_bytes",e.getLong("graphics_bytes"));
+            if(e.has("error"))row.put("error",e.getString("error"));
+            if(db.insertWithOnConflict("rpf_resources",null,row,SQLiteDatabase.CONFLICT_REPLACE)<0)
+                throw new java.io.IOException("Resource header insert failed");
         }
         JSONArray nested=result.optJSONArray("nested_archives");
         if(nested!=null)for(int i=0;i<nested.length();i++){
