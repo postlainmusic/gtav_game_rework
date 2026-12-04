@@ -35,3 +35,12 @@
 - No root, no DRM or security bypass, no copyrighted archives or keys uploaded.
 - Never create permanent APK build workflow without user approval; clean up temporary workflows after use.
 - GitHub remains the source of truth, D1 is a compact status mirror.
+
+
+## v0.3 Map First release
+- User-directed design: collect and persist **all SAF folders and file locations before reading file headers or RPF tables**. SQLite v3 has `map_nodes`, `scan_state`, and `scan_errors`.
+- Phase 1 enumerates and stores only directory/file metadata and SAF document IDs; a complete traversal is a precondition for phase 2. Pruning deleted cache entries happens only after full successful mapping. Phase 2 uses saved document IDs to read bounded headers and OPEN RPF tables.
+- On-device v0.2 JSON report actually showed 182 files, 155 RPF7 roots, 54 OPEN roots indexed, 27 NG skipped, 4,904 inner entries. Another 74 OPEN archive roots lacked records and need detailed error accounting. These numbers supersede previous 'not tested' status.
+- GitHub Actions run [47312341741](https://github.com/postlainmusic/gtav_game_rework/actions/runs/47312341741) **SUCCESS**: Java checks, SDK verification, Android APK build and artifact upload. Artifact `15829677410`, APK size 29,321 bytes, SHA-256 `2358f8e0850f2ccc7ba5a152e9b1ad17f9e87664bca28a389ec655ac6b090f56`.
+- Source compiled and CI passed. **On-device v0.3 map-before-read execution not yet verified.** The map describes logical SAF locations, not raw physical flash extents.
+- Temporary workflow cleaned after successful CI.

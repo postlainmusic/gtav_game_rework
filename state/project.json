@@ -3,7 +3,7 @@
   "project": "postlainmusic/gtav_game_rework",
   "updated_at": "2026-12-04",
   "source_of_truth": "github",
-  "phase": "v02_android_apk_built_waiting_on_device_rpf_validation",
+  "phase": "v03_map_first_apk_built_waiting_on_device_validation",
   "device": {
     "model": "TECNO KL7",
     "android_api": 34,
@@ -19,7 +19,12 @@
     "declared_open_entries": 17194,
     "open_table_bytes": 586944,
     "max_single_rpf_table_bytes": 38816,
-    "real_open_table_contents_tested": false
+    "real_open_table_contents_tested": true,
+    "real_v02_indexed_archives": 54,
+    "real_v02_indexed_inner_entries": 4904,
+    "real_v02_encrypted_archives": 27,
+    "real_v02_archive_records": 81,
+    "real_v02_open_without_record": 74
   },
   "components": [
     {
@@ -39,7 +44,7 @@
       "source": "implemented",
       "synthetic_java_check": "PASS",
       "android_build": "PASS",
-      "on_device": "NOT_TESTED"
+      "on_device": "PARTIAL_PASS_54_ARCHIVES_4904_ENTRIES"
     },
     {
       "id": "v02_asset_categories",
@@ -57,15 +62,21 @@
     {
       "id": "gta_v_runtime",
       "status": "not_implemented"
+    },
+    {
+      "id": "v03_map_first",
+      "source": "committed",
+      "android_build": "PASS",
+      "two_phase_order": "IMPLEMENTED",
+      "on_device": "NOT_TESTED",
+      "physical_disk_block_offsets": "NOT_AVAILABLE_VIA_SAF"
     }
   ],
   "test_evidence": {
     "local_java": "synthetic RPF7, invalid bounds, header corpus 155/155, asset suffix tests passed",
     "github_android_ci": {
       "status": "success",
-      "run_id": 47311071902,
-      "runner_id": 1000004121,
-      "gradle_invoked": true,
+      "run_id": 47312341741,
       "java_parser_tests": "PASS",
       "android_sdk": "PASS",
       "apk_build": "PASS",
@@ -78,13 +89,21 @@
       "apk_bytes": 25689,
       "sha256": "a7c912c105adfa2456b26b4130f17bf81008ad47460489f65d20aa3e805d8861",
       "run_id": 47311071902
+    },
+    "v03_apk_available": true,
+    "android_debug_apk_v03": {
+      "artifact_id": 15829677410,
+      "name": "gtav-intelligence-v03-map-first",
+      "apk_bytes": 29321,
+      "sha256": "2358f8e0850f2ccc7ba5a152e9b1ad17f9e87664bca28a389ec655ac6b090f56",
+      "run_id": 47312341741
     }
   },
   "next": [
-    "Install and verify v0.2 APK on KL7",
-    "Check real RPF7 OPEN tables and JSON report",
-    "Build metadata-only nested archive index",
-    "Authenticated Cloudflare sync with user consent"
+    "Install v0.3 APK on KL7 and verify full map is saved before content inspection",
+    "Inspect exported scan_errors and map node counts",
+    "Reconcile missing first-level OPEN archive statuses",
+    "Index nested archives with bounded seekable reader"
   ],
   "security": {
     "no_game_upload": true,
