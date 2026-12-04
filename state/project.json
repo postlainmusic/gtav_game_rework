@@ -1,88 +1,66 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "project": "postlainmusic/gtav_game_rework",
   "updated_at": "2026-12-04",
   "source_of_truth": "github",
-  "stage": "android_analyzer_debug_built",
-  "known_device": {
+  "phase": "rpf7_metadata_reader_source_implemented",
+  "device": {
     "model": "TECNO KL7",
     "android_api": 34,
-    "soc": "Helio G99",
-    "gpu": "Mali-G57 MC2",
     "vulkan": "1.1.177",
     "root": false
   },
-  "dataset": {
-    "approx_size_gb": 64,
-    "observed": [
-      "GTAV/android/",
-      "GTAV/update/",
-      "GTAV/androida.rpf",
-      "GTAV/androidl.rpf"
-    ],
-    "format_compatibility": "unverified",
-    "uploaded_content": false
+  "report": {
+    "source": "local SAF JSON supplied by user",
+    "file_count": 182,
+    "bytes": 68777854034,
+    "rpf7_count": 155,
+    "open_archives": 128,
+    "ng_archives": 27,
+    "open_declared_entries": 17194,
+    "open_declared_table_bytes": 586944,
+    "table_entries_verified_on_device": false
   },
   "components": [
     {
-      "name": "Rust file scanner",
-      "status": "built",
-      "test": "CI successful",
-      "run_id": 47302358687
+      "id": "android_v01",
+      "status": "built_ci_passed_on_device_inventory_verified"
     },
     {
-      "name": "Android SAF Analyzer",
-      "status": "debug_apk_built",
-      "test": "CI compiler and Magic tests passed; on-device untested",
-      "run_id": 47304709595,
-      "artifact_id": 15826576161,
-      "artifact_name": "gtav-intelligence-android-debug",
-      "android_application_id": "com.postlain.gtavintelligence",
-      "apk_bytes": 17921,
-      "apk_sha256": "3e90c944bca0342c3f48f6bbf552f9eeb0f04a109c1d9c67654d8e0e90ec67d6"
+      "id": "rpf7_reader_java",
+      "status": "source_implemented",
+      "synthetic_test": "local_jdk17_pass",
+      "android_ci": "runner_allocation_failure",
+      "on_device": "not_tested"
     },
     {
-      "name": "RPF parser",
-      "status": "upstream reviewed; not integrated",
-      "upstream": "RatPrez/ragekit",
-      "test": "RPF7 support documented; Android adapter not built"
+      "id": "cloudflare_d1",
+      "status": "state_mirror_operational"
     },
     {
-      "name": "Cloudflare D1",
-      "status": "provisioned_and_readback_verified",
-      "database": "gtav-game-rework-state"
-    },
-    {
-      "name": "Cloudflare authenticated Worker API",
+      "id": "authenticated_cloudflare_worker",
       "status": "planned"
     },
     {
-      "name": "GTA V standalone game port",
-      "status": "research_only",
-      "fps_verified": false
+      "id": "runtime_port",
+      "status": "research_only"
     }
   ],
   "ci": {
-    "magic_tests": "passed",
-    "android_sdk": "passed",
-    "android_debug_build": "passed",
-    "artifact_upload": "passed",
-    "on_device": "not_tested",
-    "workflow_is_temporary": true
+    "workflow_run_ids": [
+      47307397184,
+      47307573218
+    ],
+    "reason": "hosted runner not allocated; zero job steps",
+    "android_v02_apk_available": false
   },
   "security": {
-    "cloud_upload_game_data": false,
-    "github_upload_game_data": false,
-    "android_internet_permission": false
+    "game_upload": false,
+    "keys_upload": false,
+    "private_repo": true
   },
   "cloudflare": {
     "database": "gtav-game-rework-state",
     "database_uuid": "a389e247-3ac7-4e48-9c50-b2f6f47d02eb"
-  },
-  "next": [
-    "Install debug APK and grant selected GTAV directory via SAF",
-    "Inspect actual RPF signatures from exported JSON",
-    "Build bounded random access RPF7 adapter",
-    "Integrate authenticated Cloudflare metadata sync with device consent"
-  ]
+  }
 }
