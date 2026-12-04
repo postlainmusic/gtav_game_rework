@@ -1,25 +1,36 @@
-# Project State
+# Project State | 2026-12-04
 
-Date: 2026-12-04.
+## Verified project facts
+- Private GitHub: `postlainmusic/gtav_game_rework`.
+- Target TECNO KL7, Android 14 API 34, Helio G99, Mali-G57 MC2, Vulkan 1.1.177, 8GB RAM, no root.
+- User screenshots show GTAV root with `android/`, `update/`, `androida.rpf` through at least `androidl.rpf`; `android/` includes `audio/`, `data/`, `metadata.dat`.
+- Historical `libgtav.so` graphics crashes do not prove native engine functionality.
 
-## Confirmed
+## Delivered and validated
+- Rust scanner: CI passed: https://github.com/postlainmusic/gtav_game_rework/actions/runs/47302358687
+- Android app source: `android/` (Java Android SAF, local SQLite, read-only 32-byte header inspection, incremental size/mtime cache, explicit JSON export).
+- Android debug APK: Gradle compilation PASS, magic unit tests PASS, artifact upload PASS.
+- Android build run: https://github.com/postlainmusic/gtav_game_rework/actions/runs/47304709595
+- APK artifact name: `gtav-intelligence-android-debug`, artifact ID `15826576161`.
+- This is a debug prototype, **not on-device tested**. No claims of RPF decoding or 30 FPS.
 
-- GitHub: `postlainmusic/gtav_game_rework` (private).
-- Target: TECNO KL7, Android 14 API 34, Helio G99, Mali-G57 MC2, RAM 8 GB, Vulkan 1.1.177.
-- Screenshot: `GTAV/android/`, `GTAV/update/`, `androida.rpf` to at least `androidl.rpf`.
-- `GTAV/android/` contains `audio/`, `data/`, and `metadata.dat`.
-- Historical debug logs mentioned `libgtav.so` and a Vulkan 1.3 dynamic rendering feature requirement, but not yet verified as native ARM64 game engine.
-- Cloudflare D1 `gtav_intelligence` initialized, UUID `e73ad39c-2e35-47d3-9c63-174932bcfca0`.
+## Cloudflare
+- D1 `gtav-game-rework-state`, UUID `a389e247-3ac7-4e48-9c50-b2f6f47d02eb` in APAC; schema created, compact state write/readback verified.
+- No Cloudflare Worker API deployed; currently metadata synchronized through connector operations only. Future chats must explicitly read GitHub or Cloudflare state.
 
-## Roadmap gates
+## Technical research
+- `RatPrez/ragekit` 0.3.1 is MIT C++20; supports RPF7 and nested archives according to inspected upstream documentation.
+- Critical mismatch: Android SAF document URI is not a filesystem path. The library's `Rpf::open(path)` and `open_memory(Bytes)` do not themselves solve bounded random-access on 1+ GB archives. Documented a future descriptor-based range reader in `research/RAGEKIT_REVIEW.md`.
 
-1. Bootstrap code and validate CI.
-2. Android SAF scan with minimal user interaction.
-3. Probe file signatures and RPF archive variants.
-4. Inspect the launcher APK and runtime binaries where legally accessible.
-5. Add authenticated Worker + controlled device jobs and telemetry synchronization.
-6. Investigate GPU compatibility and performance before standalone-port decisions.
+## Next gates
+1. On-device install and filesystem access (user selects game folder).
+2. Real header compatibility observation from exported report.
+3. Bounded-memory RPF parser backend.
+4. Authenticated, user-consented Cloudflare Worker metadata sync.
+5. Actual game runtime investigation; benchmark only when executable path works.
 
 ## Workflow policy
-
-Temporary testing workflows are allowed; cache everything reusable and remove one-off workflows when finished. Permanent APK workflow requires user approval. Never claim tests passed without running them.
+- One-off workflows are allowed, should use cache, and should be removed after results are recorded.
+- Permanent APK workflow requires separate user approval.
+- Report PASS only with actual evidence.
+- Never upload user game assets, restricted code, keys or private full filesystem paths.
